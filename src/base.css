@@ -1,0 +1,1396 @@
+/* =============================================================
+   DECUPAGEM — base.css
+   Fundamentos: tokens, reset, layout, scrollbar, acessibilidade,
+   splitters, estados, context-menu, volume, tags genéricas,
+   sidebar estrutura, controles estrutura, utilitários.
+   ============================================================= */
+
+/* ── 1. TOKENS ─────────────────────────────────────────────── */
+:root {
+  --bg-dark: #0f1419;
+  --bg-secondary: #1a1f2a;
+  --bg-tertiary: #25293a;
+  --border-color: #3a3f4a;
+  --accent-blue: #00aeff;
+  --text-primary: #fff;
+  --text-secondary: #b0b8c0;
+  --text-tertiary: #7a8290;
+  --toggle-off: #ff1744;
+  --toggle-on: #00ff99;
+  --time-label-width: 80px;
+  --timeline-gap: 10px;
+  --timeline-inset: 14px;
+}
+
+/* ── 2. RESET ────────────────────────────────────────────── */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+}
+
+body {
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 3. TOP BAR ──────────────────────────────────────────── */
+.menu-bar {
+  height: 40px;
+  background: linear-gradient(180deg, #1f252f, #15191f);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.menu-title {
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--accent-blue);
+  text-transform: uppercase;
+}
+
+.file-info {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-left: auto;
+}
+
+/* ── 4. LAYOUT PRINCIPAL ─────────────────────────────────── */
+.container {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ── 5. SIDEBAR (estrutura) ──────────────────────────────── */
+.sidebar {
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  padding: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  flex: 0 0 auto;
+  width: 320px;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.sidebar-header h3 {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.segment-count {
+  background: var(--accent-blue);
+  color: #000;
+  font-weight: 900;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  margin-right: auto;
+}
+
+.btn-annot-action {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 3px 7px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: unset !important;
+  height: auto !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap;
+}
+
+.btn-annot-action:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: transparent;
+}
+
+.segments-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.segment-item {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--segment-color, var(--accent-blue));
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.segment-item:hover {
+  border-color: var(--segment-color, var(--accent-blue));
+}
+
+.segment-item.active {
+  background: rgba(0, 174, 255, 0.1);
+  border-color: var(--segment-color, var(--accent-blue));
+  box-shadow:
+    0 0 0 1px rgba(0, 174, 255, 0.55),
+    0 0 10px rgba(0, 174, 255, 0.35),
+    0 0 18px rgba(0, 174, 255, 0.22);
+}
+
+.segment-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--segment-color, var(--accent-blue));
+  color: #000;
+  font-weight: 900;
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+.segment-line {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.segment-times {
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.segment-tag {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--segment-color, var(--accent-blue));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segment-notes {
+  margin-left: 28px;
+  margin-top: 6px;
+  font-size: 9px;
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.segment-item-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.segment-item-close:hover {
+  opacity: 1;
+  color: #ff1744;
+}
+
+.sidebar-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.btn-export,
+.btn-copy,
+.btn-clear {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.btn-export {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #000;
+}
+
+.btn-export:hover { background: #0099dd; }
+
+.btn-copy:hover,
+.btn-clear:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: var(--bg-tertiary);
+}
+
+/* ── 6. TAGS MINI (estrutura compartilhada) ──────────────── */
+.tags-mini {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px;
+  overflow: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.tags-mini h4 {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tags-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.tag-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  transition: all 0.2s;
+  min-width: 0;
+}
+
+.tag-item:hover {
+  border-color: var(--accent-blue);
+}
+
+.tag-item.fixed {
+  border-left: 3px solid #ffd700;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  background: var(--toggle-off);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+
+.toggle-switch.active {
+  background: var(--toggle-on);
+}
+
+.toggle-switch::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  top: 2px;
+  left: 2px;
+  transition: left 0.3s;
+}
+
+.toggle-switch.active::after {
+  left: 18px;
+}
+
+.tag-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.tag-name {
+  font-weight: 900;
+  font-size: 10px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag-hotkey {
+  font-family: "Courier New", monospace;
+  font-size: 8px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.tag-status {
+  font-size: 8px;
+  color: var(--text-tertiary);
+}
+
+.tag-status.open {
+  color: #ff6b35;
+  font-weight: 700;
+}
+
+.tag-remove {
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  opacity: 0.6;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.tag-remove:hover {
+  opacity: 1;
+  color: #ff1744;
+  transform: scale(1.2);
+}
+
+.tag-add-btn {
+  width: 100%;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px dashed var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 6px;
+}
+
+.tag-add-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: var(--bg-dark);
+}
+
+/* ── 7. BARRA DE CONTROLES (estrutura) ───────────────────── */
+.control-bar {
+  flex: 0 0 auto;
+  flex-basis: 48px;
+  background: linear-gradient(180deg, #1f252f, #15191f);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+}
+
+.controls-left,
+.controls-center,
+.controls-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls-center {
+  flex: 1;
+  justify-content: center;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.control-group label {
+  min-width: 40px;
+}
+
+.ctrl-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ctrl-btn:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.ctrl-btn:active {
+  transform: scale(0.95);
+}
+
+.ctrl-btn svg {
+  flex-shrink: 0;
+}
+
+.ctrl-btn-small {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  width: 28px;
+  height: 28px;
+  min-width: 32px;
+  border-radius: 4px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ctrl-btn-small:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.timecode {
+  font-family: "Courier New", monospace;
+  color: var(--accent-blue);
+  font-weight: 900;
+  min-width: 130px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.control-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-color);
+}
+
+.spinner-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spinner-arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spinner-btn {
+  width: 22px;
+  height: 13px;
+  min-width: 22px;
+  font-size: 7px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  border-radius: 3px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.spinner-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: rgba(0, 174, 255, 0.08);
+}
+
+.spinner-btn:active {
+  transform: scale(0.92);
+}
+
+.spinner-value-display {
+  font-family: "Courier New", monospace;
+  color: var(--text-secondary);
+  font-weight: 900;
+  font-size: 11px;
+  min-width: 38px;
+  text-align: center;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── 8. VOLUME ───────────────────────────────────────────── */
+.volume-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.volume-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text-secondary);
+}
+
+.volume-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: rgba(0, 174, 255, 0.1);
+}
+
+.volume-icon-svg {
+  width: 30px;
+  height: 20px;
+  display: block;
+}
+
+.volume-popup {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-blue);
+  border-radius: 12px;
+  padding: 10px 1px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  z-index: 300;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.volume-popup.show {
+  display: flex;
+}
+
+.volume-slider-vertical {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 8px;
+  height: 100px;
+  background: var(--bg-tertiary);
+  accent-color: var(--accent-blue);
+  cursor: pointer;
+}
+
+.volume-value {
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-blue);
+}
+
+/* ── 9. CONTEXT MENU ───────────────────────────────────────── */
+.context-menu {
+  display: none;
+  position: fixed;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--accent-blue);
+  border-radius: 6px;
+  padding: 4px;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.context-menu.show {
+  display: block;
+}
+
+.ctx-item {
+  padding: 8px 16px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 12px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.ctx-item:hover {
+  background: var(--accent-blue);
+  color: #000;
+}
+
+/* ── 10. ESTADOS / UTILITÁRIOS ───────────────────────────── */
+button:disabled,
+select:disabled,
+input:disabled {
+  opacity: 0.35;
+  cursor: not-allowed !important;
+  filter: grayscale(1);
+}
+
+button:disabled:hover {
+  background: transparent !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-tertiary) !important;
+}
+
+.play-btn-large[aria-disabled="true"] {
+  opacity: 0.35;
+  pointer-events: none;
+  filter: grayscale(1);
+}
+
+.timeline-tracks.is-locked,
+.timeline-ruler.is-locked {
+  pointer-events: none;
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.spinner-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed !important;
+  filter: grayscale(1);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── 11. SCROLLBAR ───────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-blue);
+}
+
+/* ── 12. SPLITTERS ─────────────────────────────────────────── */
+.splitter {
+  flex-shrink: 0;
+  background: var(--border-color);
+  transition: background 0.15s ease;
+  position: relative;
+  z-index: 50;
+}
+
+.splitter:hover,
+.splitter.active {
+  background: var(--accent-blue);
+}
+
+.splitter-h {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.splitter-v {
+  height: 4px;
+  cursor: row-resize;
+}
+
+/* Esconde splitter da tags panel quando painel está escondido */
+.splitter[data-target="waveformTagsPanel"] {
+  display: none;
+}
+
+.container.waveform-layout .splitter[data-target="waveformTagsPanel"] {
+  display: block;
+}
+
+/* ── 13. WAVEFORM TAGS PANEL (estrutura) ─────────────────── */
+.waveform-tags-panel {
+  display: none;
+  flex-direction: column;
+  width: 280px;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  padding: 10px;
+  gap: 8px;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.waveform-tags-panel h4 {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tags-list--waveform {
+  grid-template-columns: 1fr !important;
+}
+
+.container.waveform-layout .waveform-tags-panel {
+  display: flex;
+}
+
+.container.waveform-layout .sidebar .tags-mini {
+  display: none;
+}
+
+/* ── 14. MODO MESCLAR ──────────────────────────────────────── */
+#mergeBtn {
+  transition: all 0.2s ease;
+}
+
+#mergeBtn.active {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #000;
+  font-weight: 900;
+}
+
+#mergeBtn.active:hover {
+  background: #0099dd;
+}
+
+.segment-item.merge-selectable {
+  cursor: pointer;
+  position: relative;
+  padding-left: 28px;
+}
+
+.segment-item.merge-selectable::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-dark);
+  transition: all 0.15s ease;
+}
+
+.segment-item.merge-selectable:hover::before {
+  border-color: var(--accent-blue);
+}
+
+.segment-item.merge-selected {
+  background: rgba(0, 174, 255, 0.15);
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 1px rgba(0, 174, 255, 0.4);
+}
+
+.segment-item.merge-selected::before {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  box-shadow: inset 0 0 0 2px var(--bg-dark);
+}
+
+.segment-item.merge-selected .segment-times,
+.segment-item.merge-selected .segment-tag {
+  color: var(--accent-blue);
+}
+
+.segment-item.merge-selectable .segment-main {
+  pointer-events: none;
+}
+
+.segment-item.merge-selectable .segment-item-close {
+  display: none;
+}
+
+/* ── 15. FORMULÁRIOS / UTILITÁRIOS COMPARTILHADOS ────────── */
+.field-hint {
+  color: var(--text-tertiary);
+  font-size: 9px;
+}
+
+.field-hint.block {
+  display: block;
+  margin-top: 2px;
+}
+
+.checkbox-right-group {
+  margin-bottom: 10px;
+}
+
+.checkbox-right-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-primary);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.checkbox-right-label span {
+  flex: 1;
+}
+
+input[type="checkbox"].checkbox-right {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  border: 2px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-dark);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+  margin: 0;
+  padding: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+input[type="checkbox"].checkbox-right:hover {
+  border-color: var(--accent-blue);
+}
+
+input[type="checkbox"].checkbox-right:checked {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  box-shadow: inset 0 0 0 2px var(--bg-dark);
+}
+
+input[type="checkbox"].checkbox-right:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 174, 255, 0.3);
+}
+
+.range-inputs {
+  margin-bottom: 8px;
+}
+
+.range-inputs[hidden] {
+  display: none !important;
+}
+
+.time-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.time-btn-icon {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  border-radius: 4px;
+  padding: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+
+.time-btn-icon:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.log-progress-bar-wrap {
+  width: 100%;
+  height: 18px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.log-progress-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-blue), #00d4ff);
+  border-radius: 3px;
+  transition: width 0.25s ease;
+  min-width: 0;
+}
+
+.log-progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Courier New", monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-shadow: 0 1px 2px rgba(0,0,0,.7);
+  pointer-events: none;
+  letter-spacing: 0.5px;
+}
+
+.detection-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: nowrap;
+}
+
+.detection-actions .modal-btn-primary,
+.detection-actions .modal-btn-secondary,
+.detection-actions .modal-btn-warning {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── 16. OCR ──────────────────────────────────────────────── */
+#ocrOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0,0,0,0.25);
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#ocrRect {
+  position: fixed;
+  z-index: 10000;
+  border: 2px solid var(--accent-blue);
+  background: rgba(0,174,255,0.18);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), inset 0 0 20px rgba(0,174,255,0.15);
+  display: none;
+  pointer-events: none;
+}
+
+#ocrLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(5,7,10,0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-blue);
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 1px;
+  gap: 10px;
+}
+
+/* ── 17. WAVEFORM MODO BOTÃO ─────────────────────────────── */
+.waveform-mode-btn {
+  padding: 3px 5px;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.waveform-mode-btn .waveform-mode-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.waveform-mode-btn:hover .waveform-mode-icon {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 5px rgba(0, 174, 255, 0.5));
+}
+
+.waveform-mode-btn[aria-pressed="true"] .waveform-mode-icon {
+  filter: drop-shadow(0 0 6px rgba(0, 174, 255, 0.8));
+}
+
+/* ── 18. KEYFRAMES GLOBAIS ───────────────────────────────── */
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+
+@keyframes waveform-glow-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 8px rgba(0, 174, 255, 0.5),
+      0 0 18px rgba(0, 174, 255, 0.3),
+      inset 0 0 6px rgba(0, 174, 255, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 14px rgba(0, 174, 255, 0.75),
+      0 0 28px rgba(0, 174, 255, 0.45),
+      inset 0 0 10px rgba(0, 174, 255, 0.2);
+  }
+}
+
+/* ── 19. RESPONSIVO BASE ─────────────────────────────────── */
+@media (max-width: 980px) {
+  .container {
+    flex-direction: column;
+  }
+  .sidebar {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+    width: auto !important;
+    flex-basis: 240px !important;
+  }
+  .splitter-h {
+    display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .time-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .time-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 20. MENU DROPDOWNS ──────────────────────────────────── */
+.menu-dropdowns {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  display: block;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.dropdown:hover .dropdown-trigger,
+.dropdown.open .dropdown-trigger {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 220px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  z-index: 1000;
+  padding: 4px;
+  flex-direction: column;
+}
+
+.dropdown:hover .dropdown-content,
+.dropdown.open .dropdown-content {
+  display: flex;
+}
+
+.dropdown-content a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: 4px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.dropdown-content a:hover {
+  background: var(--accent-blue);
+  color: #000;
+}
+
+.dropdown-content a .shortcut-hint {
+  margin-left: auto;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-family: "Courier New", monospace;
+}
+
+.dropdown-content a:hover .shortcut-hint {
+  color: rgba(0,0,0,0.6);
+}
+
+/* ── 21. MODAL DE ATALHOS ────────────────────────────────── */
+#shortcutsModal .modal-content {
+  width: clamp(360px, 50vw, 560px);
+  padding: 16px 18px;
+}
+
+#shortcutsModal .modal-content h2 {
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.shortcuts-list {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.shortcut-category {
+  margin-bottom: 14px;
+}
+
+.shortcut-category h4 {
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--accent-blue);
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.shortcut-row:hover {
+  background: var(--bg-dark);
+}
+
+.shortcut-row.custom .shortcut-binding {
+  color: #00ff99;
+}
+
+.shortcut-name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shortcut-binding {
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 110px;
+  text-align: right;
+}
+
+.shortcut-rebind-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 70px;
+}
+
+.shortcut-rebind-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.shortcut-rebind-btn.waiting {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: rgba(0, 174, 255, 0.1);
+  animation: pulse-wait 1s infinite;
+}
+
+.shortcut-locked {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  min-width: 70px;
+  text-align: center;
+}
+
+@keyframes pulse-wait {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+/* ── SELEÇÃO MÚLTIPLA (BATCH) ─────────────────────────────── */
+.segment-item.batch-selected {
+  background: rgba(0, 174, 255, 0.18);
+  border-color: var(--accent-blue);
+  box-shadow:
+    0 0 0 1px rgba(0, 174, 255, 0.7),
+    0 0 12px rgba(0, 174, 255, 0.35);
+}
+.segment-item.batch-selected .segment-number {
+  background: var(--accent-blue);
+  color: #000;
+  box-shadow: 0 0 6px rgba(0, 174, 255, 0.6);
+}
+.segment-item.batch-selected .segment-times,
+.segment-item.batch-selected .segment-tag {
+  color: var(--accent-blue);
+}
+
+/* ── Uniformiza os gatilhos dos menus (corrige o botão "Ajuda") ── */
+.dropdown-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  padding: 6px 10px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.dropdown-trigger:hover,
+.dropdown.open .dropdown-trigger {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dropdown-trigger:focus {
+  outline: none;
+}

@@ -1,0 +1,516 @@
+/* =============================================================
+   DECUPAGEM — timeline.css
+   Timeline, régua, playhead, faixas de vídeo, waveform,
+   blocos de segmento, overlay de marcações na waveform.
+   ============================================================= */
+
+/* ── 1. TIMELINE SECTION ───────────────────────────────────── */
+.timeline-section {
+  flex: 0 0 auto;
+  flex-basis: 92px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  padding: 22px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timeline-section.waveform-active {
+  flex-basis: 210px;
+  min-height: 210px;
+}
+
+.timeline-header {
+  display: flex;
+  align-items: center;
+  gap: var(--timeline-gap);
+  height: 24px;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.timeline-start,
+.timeline-end {
+  width: var(--time-label-width);
+  text-align: center;
+  font-weight: 700;
+  display: none;
+}
+
+/* ── 2. RÉGUA ──────────────────────────────────────────────── */
+.timeline-ruler {
+  flex: 1;
+  height: 22px;
+  position: relative;
+  width: calc(100% - 2 * var(--timeline-inset));
+  margin-left: var(--timeline-inset);
+  margin-right: var(--timeline-inset);
+  overflow: visible;
+  -webkit-user-select: none;
+  user-select: none;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.ruler-tick {
+  position: absolute;
+  top: 8px;
+  width: 1px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.ruler-label {
+  position: absolute;
+  top: -2px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ruler-label.edge-left {
+  transform: translateX(0);
+}
+
+.ruler-label.edge-right {
+  transform: translateX(-100%);
+}
+
+/* ── 3. PLAYHEAD ───────────────────────────────────────────── */
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  left: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.playhead-line {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-blue);
+  box-shadow: 0 0 12px rgba(0, 174, 255, 0.6);
+}
+
+.playhead-tip {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid var(--accent-blue);
+}
+
+/* ── 4. RULER SCRUB (tooltip de arraste) ───────────────────── */
+.ruler-scrub {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(0, 174, 255, 0.95);
+  box-shadow: 0 0 10px rgba(0, 174, 255, 0.45);
+  pointer-events: none;
+  display: none;
+  z-index: 20;
+  overflow: visible;
+}
+
+.ruler-scrub::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 174, 255, 0.95);
+  box-shadow: 0 0 10px rgba(0, 174, 255, 0.35);
+  z-index: 1;
+}
+
+.ruler-scrub-label {
+  position: absolute;
+  top: -22px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(0, 174, 255, 0.75);
+  color: var(--text-primary);
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  display: none;
+  z-index: 22;
+}
+
+.ruler-dot {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 174, 255, 0.95);
+  box-shadow: 0 0 10px rgba(0, 174, 255, 0.35);
+}
+
+/* ── 5. FAIXAS DE VÍDEO / TIMELINE ─────────────────────────── */
+.timeline-tracks {
+  position: relative;
+  flex: 1;
+  background: linear-gradient(180deg, var(--bg-tertiary), var(--bg-secondary));
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  min-height: 38px;
+  margin-left: var(--timeline-inset);
+  margin-right: var(--timeline-inset);
+  width: calc(100% - 2 * var(--timeline-inset));
+}
+
+.track-video {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── 6. BLOCOS DE SEGMENTO ─────────────────────────────────── */
+.timeline-block {
+  position: absolute;
+  height: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--segment-color);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0.88;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 0.2s, box-shadow 0.2s;
+  min-width: 1px;
+  padding: 0;
+  overflow: visible;
+}
+
+.timeline-block:hover {
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+}
+
+.timeline-block.active {
+  opacity: 1;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 10px rgba(0, 174, 255, 0.55),
+    0 0 18px rgba(0, 174, 255, 0.28);
+}
+
+.timeline-block.single-marker {
+  border-radius: 2px;
+  min-width: 1px;
+  padding: 0;
+}
+
+.timeline-block-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.timeline-block.no-label .timeline-block-label {
+  display: none;
+}
+
+/* ── 7. WAVEFORM HOST & CANVAS ─────────────────────────────── */
+.waveform-host {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: #090b10;
+  display: none;
+  flex-direction: column;
+}
+
+.timeline-section.waveform-active .waveform-host {
+  display: flex;
+}
+
+.waveform-container {
+  height: 195px;
+  width: 100%;
+  background-color: #05070a;
+  background-image:
+    linear-gradient(rgba(0, 255, 100, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 100, 0.05) 1px, transparent 1px);
+  background-size: 50px 20px;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 2px solid #222;
+}
+
+#waveformCanvas {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── 8. WAVEFORM OVERLAYS ──────────────────────────────────── */
+.waveform-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(5, 7, 10, 0.9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.waveform-loading-overlay .wave-loader {
+  transform: scale(0.45);
+  transform-origin: center;
+}
+
+.waveform-tooltip {
+  position: fixed;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid var(--accent-blue);
+  color: #fff;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 1000;
+  display: none;
+}
+
+/* ── 9. OVERLAY DE SEGMENTOS NA WAVEFORM ─────────────────────── */
+.waveform-segment-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  height: 16px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.waveform-segment-overlay .wave-mark {
+  bottom: 18px !important;
+}
+
+.waveform-segment-overlay .wave-mark.is-range,
+.waveform-segment-overlay .wave-mark.is-point {
+  bottom: 18px !important;
+}
+
+.wave-mark {
+  position: absolute;
+  bottom: 0;
+  transform: none;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  box-sizing: border-box;
+  transition:
+    opacity 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.wave-mark.is-range {
+  min-width: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--segment-color);
+  opacity: 0.28;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.05),
+    0 0 0 1px rgba(0,0,0,.12);
+}
+
+.wave-mark.is-range:hover {
+  opacity: 0.40;
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.08),
+    0 0 0 1px rgba(255,255,255,.04),
+    0 2px 8px rgba(0,0,0,.18);
+}
+
+.wave-mark.active {
+  opacity: 0.52;
+  border-color: rgba(255,255,255,.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.10),
+    0 0 0 1px rgba(255,255,255,.08),
+    0 0 10px rgba(255,255,255,.10);
+}
+
+.wave-mark.is-point {
+  width: 2px;
+  min-width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--segment-color);
+  border: 1px solid rgba(255,255,255,.24);
+  opacity: 0.80;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.16);
+  overflow: visible;
+}
+
+.wave-mark.is-point.active {
+  opacity: 1;
+  border-color: rgba(255,255,255,.50);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.12),
+    0 0 8px rgba(255,255,255,.12);
+}
+
+.wave-mark-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 900;
+  color: rgba(255,255,255,.88);
+  text-shadow: 0 1px 2px rgba(0,0,0,.70);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.wave-mark.no-label .wave-mark-label,
+.wave-mark.is-point .wave-mark-label {
+  display: none;
+}
+
+/* ── 10. OVERVIEW RAIL (reserva para futuro) ─────────────────── */
+.overview-rail {
+  height: 15px;
+  background: #1a1f2a;
+  border-top: 1px solid #3a3f4a;
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.overview-handle {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  width: 100%;
+  background: rgba(0, 174, 255, 0.3);
+  border: 1px solid #00aeff;
+  border-radius: 3px;
+  cursor: grab;
+  min-width: 20px;
+  z-index: 100;
+}
+
+/* ── 11. THUMBNAIL DA TIMELINE (reserva) ───────────────────── */
+.timeline-thumbnail {
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 68px;
+  background: #000;
+  border: 1px solid var(--accent-blue);
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 100;
+}
+
+.timeline-thumbnail.show {
+  opacity: 1;
+}
+
+.timeline-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── 12. WAVEFORM TOGGLE ESTADO ─────────────────────────────── */
+.waveform-toggle-btn[aria-pressed="true"] {
+  background: rgba(0, 174, 255, 0.15);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  box-shadow:
+    0 0 8px rgba(0, 174, 255, 0.5),
+    0 0 18px rgba(0, 174, 255, 0.3),
+    inset 0 0 6px rgba(0, 174, 255, 0.12);
+  animation: waveform-glow-pulse 2s ease-in-out infinite;
+}
+
+.waveform-toggle-btn[aria-pressed="true"] svg {
+  filter: drop-shadow(0 0 4px rgba(0, 174, 255, 0.9));
+}
+
+/* ── 13. LAYOUT WAVEFORM ATIVO ─────────────────────────────── */
+.container.waveform-layout .player-section {
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-dark);
+}
+
+.container.waveform-layout .player-section .video-container {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.container.waveform-layout .player-section .video-container video {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}

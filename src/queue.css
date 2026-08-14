@@ -1,0 +1,355 @@
+/* =============================================================
+   DECUPAGEM — queue.css
+   Fila de conversão: drawer, cards, thumbnails, notificações,
+   badge, scrollbar horizontal, batch log.
+   ============================================================= */
+
+/* ── 1. TOGGLE & BADGE ─────────────────────────────────────── */
+.queue-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--accent-blue);
+  color: var(--accent-blue);
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.5px;
+}
+
+.queue-toggle-btn:hover {
+  background: rgba(0, 174, 255, 0.15);
+}
+
+.queue-toggle-btn.active {
+  background: rgba(0, 174, 255, 0.25);
+  box-shadow: 0 0 8px rgba(0, 174, 255, 0.4);
+}
+
+.queue-badge {
+  background: var(--toggle-on);
+  color: #000;
+  font-size: 10px;
+  font-weight: 900;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.queue-badge-hidden {
+  display: none;
+}
+
+/* ── 2. DRAWER ─────────────────────────────────────────────── */
+.queue-drawer {
+  display: none;
+  background: var(--bg-secondary);
+  border-bottom: 2px solid var(--accent-blue);
+  padding: 12px;
+  gap: 12px;
+  align-items: stretch;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.queue-drawer.open {
+  display: flex;
+  flex-direction: row;
+}
+
+.queue-add-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--accent-blue);
+  border: none;
+  color: #000;
+  border-radius: 6px;
+  padding: 8px 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 100px;
+}
+
+.queue-add-btn:hover {
+  background: #0099dd;
+}
+
+.queue-add-icon {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.queue-add-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex: 1 1 auto;
+  align-items: stretch;
+  padding-bottom: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.queue-list::-webkit-scrollbar {
+  height: 6px;
+}
+
+.queue-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.queue-list::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+
+.queue-list::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-blue);
+}
+
+/* ── 3. CARDS ──────────────────────────────────────────────── */
+.queue-card {
+  flex: 0 0 auto;
+  width: 160px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.queue-card:hover {
+  border-color: var(--accent-blue);
+  box-shadow:
+    0 0 0 1px rgba(0, 174, 255, 0.5),
+    0 0 12px rgba(0, 174, 255, 0.35),
+    0 0 24px rgba(0, 174, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+.queue-card.ready {
+  border-color: var(--toggle-on);
+}
+
+.queue-card.ready:hover {
+  border-color: #00ff99;
+  box-shadow:
+    0 0 0 1px rgba(0, 255, 153, 0.5),
+    0 0 12px rgba(0, 255, 153, 0.35),
+    0 0 24px rgba(0, 255, 153, 0.15);
+}
+
+.queue-card.error {
+  border-color: #ff1744;
+}
+
+/* ── 4. THUMBNAIL ──────────────────────────────────────────── */
+.queue-thumb {
+  width: 100%;
+  height: 90px;
+  background: #000;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+
+.queue-card:hover .queue-thumb {
+  transform: scale(1.05);
+}
+
+.queue-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.queue-card:hover .queue-thumb::after {
+  opacity: 1;
+}
+
+.queue-thumb-play {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  position: relative;
+  z-index: 2;
+  transition: all 0.3s ease;
+}
+
+.queue-card:hover .queue-thumb-play {
+  transform: scale(1.25);
+  background: rgba(0, 174, 255, 0.85);
+  border-color: #fff;
+  box-shadow: 0 0 15px rgba(0, 174, 255, 0.6);
+}
+
+.queue-thumb-percent {
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--accent-blue);
+}
+
+/* ── 5. INFO DO CARD ───────────────────────────────────────── */
+.queue-name {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.queue-status {
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.3;
+}
+
+.queue-status.processing,
+.queue-status.reencoding {
+  color: var(--accent-blue);
+}
+
+.queue-status.remuxing {
+  color: #f6ad55;
+}
+
+.queue-status.ready {
+  color: var(--toggle-on);
+}
+
+.queue-status.error {
+  color: #ff1744;
+}
+
+.queue-status.pending {
+  color: var(--text-tertiary);
+}
+
+.queue-progress-bar {
+  width: 100%;
+  height: 3px;
+  background: var(--bg-dark);
+  border-radius: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.queue-progress-fill {
+  height: 100%;
+  background: var(--accent-blue);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+  min-width: 0;
+}
+
+.queue-card.ready .queue-progress-fill {
+  background: var(--toggle-on);
+}
+
+.queue-card.error .queue-progress-fill {
+  background: #ff1744;
+}
+
+/* ── 6. BOTÃO REMOVER ──────────────────────────────────────── */
+.queue-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 23, 68, 0.85);
+  border: none;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  padding: 0;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.queue-card:hover .queue-remove {
+  display: flex;
+}
+
+.queue-remove:hover {
+  background: #ff1744;
+  transform: scale(1.15);
+}
+
+/* ── 7. NOTIFICAÇÕES ─────────────────────────────────────── */
+.queue-notification {
+  animation: slideIn 0.3s ease;
+}
+
+.queue-quality {
+  font-size: 9px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+/* ── 8. KEYFRAMES DA FILA ─────────────────────────────────── */
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}

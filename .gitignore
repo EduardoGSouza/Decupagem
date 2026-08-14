@@ -1,0 +1,34 @@
+﻿# Dependências e Build
+node_modules/
+dist/
+src-tauri/target/
+
+# Binários (NUNCA suba isso, o script baixa automaticamente)
+src-tauri/binaries/
+binaries/
+
+# Cache do Vite
+src/.vite/
+
+# Arquivos de inventário e logs (dados locais do usuário)
+_inventory/
+monitor_logs/
+
+# Arquivos gerados pelo Tauri
+src-tauri/gen/
+src-tauri/capabilities/
+
+# OS e IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporários e Ambiente
+*.tmp
+*.temp
+.env
+.env.local
