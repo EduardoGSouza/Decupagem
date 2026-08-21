@@ -841,9 +841,6 @@ fn setup_browser_shortcut_blockers(window: &tauri::Window) {
             { ctrl: true, shift: true, key: 'j' }, // Ctrl+Shift+J (Console)
             { f12: true },                 // F12 (DevTools)
             { ctrl: true, key: 'a' },      // Ctrl+A (Select all)
-            { ctrl: true, key: 'c' },      // Ctrl+C (Copy) - opcional
-            { ctrl: true, key: 'v' },      // Ctrl+V (Paste) - opcional
-            { ctrl: true, key: 'x' },      // Ctrl+X (Cut) - opcional
         ];
 
         function matchesShortcut(e, shortcut) {

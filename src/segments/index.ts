@@ -450,6 +450,7 @@ export function addSegmentFromDetection(startSec: number, endSec: number, tag: s
   };
   G.state.segments.push(seg);
   G.state.segments.sort((a, b) => a.in - b.in);
+  G.state.currentSegmentId = seg.id;
   renderSegmentsList();
   renderTimelineBlocks();
   renderTagsList();
@@ -528,7 +529,7 @@ export function importDraftsToState(drafts: import('../types.js').ImportedDraft[
     G.state.segments.push(seg);
   }
   G.state.segments.sort((a, b) => a.in - b.in);
-  G.state.currentSegmentId = G.state.segments[0]?.id ?? null;
+  G.state.currentSegmentId = G.state.segments[G.state.segments.length - 1]?.id ?? null;
   renderTagsList();
   renderSegmentsList();
   renderTimelineBlocks();

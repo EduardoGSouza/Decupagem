@@ -53,13 +53,19 @@ export function renderSegmentsList() {
 
   DOM.segmentCount.textContent = String(G.state.segments.length);
 
-  // ROLAGEM AUTOMÁTICA PARA O ÚLTIMO SEGMENTO
-requestAnimationFrame(() => {
-  if (DOM.segmentsList) {
-    DOM.segmentsList.scrollTop = DOM.segmentsList.scrollHeight;
-  }
-});
-
+  // ROLAGEM PARA O SEGMENTO ATIVO
+  requestAnimationFrame(() => {
+    if (!DOM.segmentsList) return;
+    const activeId = G.state.currentSegmentId;
+    if (!activeId) {
+      DOM.segmentsList.scrollTop = 0;
+      return;
+    }
+    const activeEl = DOM.segmentsList.querySelector(`.segment-item[data-id="${activeId}"]`) as HTMLElement | null;
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  });
   /* ── Delegação: roda apenas uma vez na vida ── */
   if (!segDelegationOk) {
     segDelegationOk = true;
