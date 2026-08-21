@@ -3,21 +3,22 @@
     "version": "4.1.0",
     "type": "module",
     "scripts": {
-      "dev": "vite",
-      "build": "vite build",
-      "preview": "vite preview",
-      "tauri": "tauri",
-      "setup:binaries": "node scripts/download-binaries.js",
-      "prebuild": "npm run setup:binaries"
-    },
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "tauri": "tauri",
+        "setup:binaries": "node scripts/download-binaries.js",
+        "prebuild": "npm run setup:binaries"
+      },
     "dependencies": {
-      "@tauri-apps/api": "^1.6.0",
-      "tesseract.js": "^5.1.1"
+        "@tauri-apps/api": "^1.6.0",
+        "tesseract.js": "^5.1.1"
     },
     "devDependencies": {
-      "@tauri-apps/cli": "1.5.9",
-      "@types/node": "^26.2.0",
-      "typescript": "^5.3.3",
-      "vite": "^5.0.11"
+        "@tauri-apps/cli": "1.5.9",
+        "@types/node": "^26.2.0",
+        "adm-zip": "^0.6.0",
+        "typescript": "^5.3.3",
+        "vite": "^5.0.11"
     }
-  }
+}

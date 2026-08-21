@@ -1,342 +1,198 @@
-/**
- * Download dos binários ffmpeg, ffprobe e exiftool.
- * 
- * URLs diretos (sem redirecionamento HTML):
- *   - ffmpeg:    BtbN/FFmpeg-Builds (GitHub Releases)
- *   - exiftool:  downloads.sourceforge.net (mirror direto)
- * 
- * Uso: node scripts/download-binaries.js
- */
+import fs from 'node:fs';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { createWriteStream } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import AdmZip from 'adm-zip';
 
-import { createWriteStream, existsSync, mkdirSync, renameSync, unlinkSync, chmodSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
-import { get } from 'https';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const BINARIES_DIR = join(__dirname, '..', 'src-tauri', 'binaries');
+const BIN_DIR = path.resolve(__dirname, '../src-tauri/binaries');
+const TMP_DIR = path.join(BIN_DIR, '.tmp');
 
-const EXIFTOOL_VERSION = '13.27';
-
-// URLs DIRETOS (sem página HTML intermediária)
-const URLS = {
-  win32: {
-    ffmpeg: [
-      'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
-    ],
-    exiftool: [
-      // Mirror direto do SourceForge (funciona com https.get)
-      `https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.zip`,
-      // Fallback: exiftool.org direto
-      `https://exiftool.org/Image-ExifTool-${EXIFTOOL_VERSION}.zip`,
-    ],
-    ext: '.exe',
+const BINARIES = {
+  ffmpeg: {
+    url: 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
+    zip: 'ffmpeg.zip',
   },
-  darwin: {
-    ffmpeg: [
-      'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-macos-arm64.zip',
-      'https://evermeet.cx/ffmpeg/getrelease/zip',
-    ],
-    exiftool: [
-      `https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz`,
-      `https://exiftool.org/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz`,
-    ],
-    ext: '',
-  },
-  linux: {
-    ffmpeg: [
-      'https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz',
-      'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz',
-    ],
-    exiftool: [
-      `https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz`,
-      `https://exiftool.org/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz`,
-    ],
-    ext: '',
+  exiftool: {
+    url: 'https://sourceforge.net/projects/exiftool/files/exiftool-13.59_64.zip/download',
+    zip: 'exiftool.zip',
+    fallbackUrl: 'https://exiftool.org/exiftool-13.59_64.zip',
   },
 };
 
-function log(msg) { console.log(`[binaries] ${msg}`); }
-function err(msg) { console.error(`[binaries] ❌ ${msg}`); }
-function warn(msg) { console.warn(`[binaries] ⚠️ ${msg}`); }
-
-function ensureDir(dir) {
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+async function ensureDir(dir) {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
 }
 
-/** Download com retry e múltiplos URLs */
-async function downloadWithFallback(urls, dest, maxRetries = 2) {
-  for (const url of urls) {
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      try {
-        log(`tentando ${url} (tentativa ${attempt}/${maxRetries})`);
-        await download(url, dest);
-        // Valida que não é HTML (SourceForge às vezes retorna página de erro)
-        const size = (await import('fs')).statSync(dest).size;
-        if (size < 1000) {
-          warn(`arquivo muito pequeno (${size} bytes), provavelmente HTML de erro`);
-          unlinkSync(dest);
-          continue;
-        }
-        log(`✅ download concluído: ${dest} (${size} bytes)`);
-        return true;
-      } catch (e) {
-        warn(`falha: ${e.message}`);
-        try { unlinkSync(dest); } catch {}
-        if (attempt < maxRetries) {
-          log(`aguardando 2s antes de retry...`);
-          await new Promise(r => setTimeout(r, 2000));
-        }
+async function downloadFile(url, dest) {
+  console.log(`[binaries] baixando: ${url}`);
+  const response = await fetch(url, { redirect: 'follow' });
+  if (!response.ok) throw new Error(`HTTP ${response.status} ao baixar ${url}`);
+  if (!response.body) throw new Error('Resposta sem conteúdo.');
+  await pipeline(response.body, createWriteStream(dest));
+  console.log(`[binaries] ✅ download concluído: ${dest}`);
+}
+
+async function extractZip(zipPath, extractTo) {
+  console.log(`[binaries] extraindo: ${zipPath}`);
+  const zip = new AdmZip(zipPath);
+  zip.extractAllTo(extractTo, true);
+  console.log(`[binaries] ✅ extração concluída: ${extractTo}`);
+}
+
+// Procura recursivamente por um arquivo .exe cujo nome (sem extensão) contenha baseName (case-insensitive)
+function findExeContaining(dir, baseName) {
+  const files = fs.readdirSync(dir);
+  for (const file of files) {
+    const fullPath = path.join(dir, file);
+    const stat = fs.statSync(fullPath);
+    if (stat.isDirectory()) {
+      const found = findExeContaining(fullPath, baseName);
+      if (found) return found;
+    } else if (stat.isFile() && file.toLowerCase().endsWith('.exe')) {
+      const nameWithoutExt = file.slice(0, -4).toLowerCase();
+      if (nameWithoutExt.includes(baseName.toLowerCase())) {
+        return fullPath;
       }
     }
   }
-  return false;
+  return null;
 }
 
-/** Download via https com suporte a redirects */
-async function download(url, dest) {
-  return new Promise((resolve, reject) => {
-    get(url, { 
-      headers: { 
-        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'accept': '*/*',
-      },
-      timeout: 30000,
-    }, (res) => {
-      // Segue redirects (3xx)
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        let nextUrl = res.headers.location;
-        // Se for URL relativo, monta absoluto
-        if (nextUrl.startsWith('/')) {
-          const u = new URL(url);
-          nextUrl = `${u.protocol}//${u.host}${nextUrl}`;
-        }
-        download(nextUrl, dest).then(resolve).catch(reject);
-        return;
-      }
-      if (res.statusCode !== 200) {
-        reject(new Error(`HTTP ${res.statusCode} para ${url}`));
-        return;
-      }
-      const file = createWriteStream(dest);
-      res.pipe(file);
-      file.on('finish', () => { file.close(); resolve(); });
-      file.on('error', reject);
-    }).on('error', reject).on('timeout', () => {
-      reject(new Error('Timeout 30s'));
-    });
-  });
+// Procura a pasta que contém o arquivo exe (para copiar toda a estrutura)
+function findParentDirContainingExe(dir, baseName) {
+  const exePath = findExeContaining(dir, baseName);
+  if (!exePath) return null;
+  return path.dirname(exePath);
 }
 
-/** Extrai ZIP via PowerShell (Windows) ou unzip (Mac/Linux) */
-function extractZip(zipPath, destDir) {
-  ensureDir(destDir);
-  log(`extraindo ${zipPath} → ${destDir}`);
-  const platform = process.platform;
-  if (platform === 'win32') {
-    execSync(
-      `powershell -NoProfile -Command "Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${destDir}' -Force"`,
-      { stdio: 'inherit' }
-    );
-  } else {
-    execSync(`unzip -o '${zipPath}' -d '${destDir}'`, { stdio: 'inherit' });
+// Verifica se o arquivo deve ser ignorado (README, .txt, .md, etc.)
+function shouldIgnoreFile(filename) {
+  const lower = filename.toLowerCase();
+  return (
+    lower === 'readme.txt' ||
+    lower === 'readme' ||
+    lower === 'license.txt' ||
+    lower === 'license' ||
+    lower.endsWith('.md') ||
+    lower.endsWith('.txt') ||
+    lower.endsWith('.html') ||
+    lower.endsWith('.htm') ||
+    lower.endsWith('.pdf')
+  );
+}
+
+async function installFFmpeg() {
+  const zipPath = path.join(TMP_DIR, BINARIES.ffmpeg.zip);
+  const extractDir = path.join(TMP_DIR, 'ffmpeg-extracted');
+
+  await downloadFile(BINARIES.ffmpeg.url, zipPath);
+  await extractZip(zipPath, extractDir);
+
+  const ffmpegPath = findExeContaining(extractDir, 'ffmpeg');
+  const ffprobePath = findExeContaining(extractDir, 'ffprobe');
+
+  if (!ffmpegPath) throw new Error('ffmpeg.exe não encontrado no ZIP.');
+  if (!ffprobePath) throw new Error('ffprobe.exe não encontrado no ZIP.');
+
+  fs.copyFileSync(ffmpegPath, path.join(BIN_DIR, 'ffmpeg-x86_64-pc-windows-msvc.exe'));
+  fs.copyFileSync(ffprobePath, path.join(BIN_DIR, 'ffprobe-x86_64-pc-windows-msvc.exe'));
+
+  console.log('[binaries] ✅ ffmpeg-x86_64-pc-windows-msvc.exe instalado');
+  console.log('[binaries] ✅ ffprobe-x86_64-pc-windows-msvc.exe instalado');
+}
+
+async function installExifTool() {
+  const zipPath = path.join(TMP_DIR, BINARIES.exiftool.zip);
+  const extractDir = path.join(TMP_DIR, 'exiftool-extracted');
+
+  try {
+    await downloadFile(BINARIES.exiftool.url, zipPath);
+    await extractZip(zipPath, extractDir);
+  } catch (err) {
+    console.warn('[binaries] ⚠️ Falha ao baixar do SourceForge, tentando fallback...');
+    const fallbackZip = path.join(TMP_DIR, 'exiftool-fallback.zip');
+    await downloadFile(BINARIES.exiftool.fallbackUrl, fallbackZip);
+    await extractZip(fallbackZip, extractDir);
   }
-}
 
-/** Extrai tar.gz ou tar.xz (Linux/Mac) */
-function extractTar(archivePath, destDir) {
-  ensureDir(destDir);
-  log(`extraindo ${archivePath} → ${destDir}`);
-  execSync(`tar -xf '${archivePath}' -C '${destDir}'`, { stdio: 'inherit' });
-}
-
-/** Move arquivo e define permissão de execução no Linux/Mac */
-function moveFile(src, dest) {
-  if (!existsSync(src)) {
-    err(`arquivo esperado não encontrado: ${src}`);
-    return false;
+  // Localiza a pasta que contém o exiftool.exe
+  const parentDir = findParentDirContainingExe(extractDir, 'exiftool');
+  if (!parentDir) {
+    throw new Error('exiftool.exe não encontrado em nenhuma fonte.');
   }
-  ensureDir(dirname(dest));
-  renameSync(src, dest);
-  if (process.platform !== 'win32') {
-    chmodSync(dest, 0o755);
-  }
-  log(`movido: ${src} → ${dest}`);
-  return true;
-}
 
-/** Procura pasta bin/ dentro da árvore extraída */
-function findBinDir(root) {
-  const fs = require('fs');
-  function walk(dir) {
-    for (const entry of fs.readdirSync(dir)) {
-      const full = join(dir, entry);
-      const stat = fs.statSync(full);
-      if (stat.isDirectory()) {
-        if (entry.toLowerCase() === 'bin') return full;
-        const found = walk(full);
-        if (found) return found;
+  // Copia TODO o conteúdo da pasta pai para BIN_DIR, ignorando arquivos desnecessários
+  const files = fs.readdirSync(parentDir);
+  for (const file of files) {
+    if (shouldIgnoreFile(file)) {
+      console.log(`[binaries] ⏭️ ignorado: ${file}`);
+      continue;
+    }
+    const src = path.join(parentDir, file);
+    const dest = path.join(BIN_DIR, file);
+    if (fs.statSync(src).isDirectory()) {
+      // Copia recursivamente a pasta (ex: exiftool_files)
+      fs.cpSync(src, dest, { recursive: true });
+      console.log(`[binaries] ✅ pasta copiada: ${file}`);
+    } else {
+      // Copia arquivos, mas renomeia o exe para o nome esperado
+      if (file.toLowerCase().endsWith('.exe') && file.toLowerCase().includes('exiftool')) {
+        const destExe = path.join(BIN_DIR, 'exiftool-x86_64-pc-windows-msvc.exe');
+        fs.copyFileSync(src, destExe);
+        console.log('[binaries] ✅ exiftool-x86_64-pc-windows-msvc.exe instalado');
+      } else {
+        // Ignora outros arquivos que não sejam exe (já que só queremos o exe e a pasta exiftool_files)
+        console.log(`[binaries] ⏭️ ignorado arquivo extra: ${file}`);
       }
     }
-    return null;
   }
-  return walk(root);
-}
 
-/** Procura arquivo por regex dentro da árvore */
-function findFile(root, re) {
-  const fs = require('fs');
-  function walk(dir) {
-    for (const entry of fs.readdirSync(dir)) {
-      const full = join(dir, entry);
-      const stat = fs.statSync(full);
-      if (stat.isFile() && re.test(entry)) return full;
-      if (stat.isDirectory()) {
-        const found = walk(full);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-  return walk(root);
+  console.log('[binaries] ✅ exiftool (com pasta exiftool_files) instalado');
 }
 
 async function main() {
-  const platform = process.platform;
-  const urls = URLS[platform];
-  if (!urls) {
-    err(`Plataforma não suportada: ${platform}`);
-    process.exit(1);
+  console.log('[binaries] ========================================');
+  console.log('[binaries]   Download dos binários do Decupagem');
+  console.log('[binaries] ========================================');
+
+  await ensureDir(BIN_DIR);
+  await ensureDir(TMP_DIR);
+
+  const requiredFiles = [
+    path.join(BIN_DIR, 'ffmpeg-x86_64-pc-windows-msvc.exe'),
+    path.join(BIN_DIR, 'ffprobe-x86_64-pc-windows-msvc.exe'),
+    path.join(BIN_DIR, 'exiftool-x86_64-pc-windows-msvc.exe'),
+    path.join(BIN_DIR, 'exiftool_files'), // verifica se a pasta existe
+  ];
+
+  const allExist = requiredFiles.every(file => fs.existsSync(file));
+
+  if (allExist) {
+    console.log('[binaries] ✅ Todos os binários já estão presentes.');
+    return;
   }
 
-  ensureDir(BINARIES_DIR);
-  const tmpDir = join(BINARIES_DIR, '.tmp');
-  ensureDir(tmpDir);
+  console.log('[binaries] ⚠️ Binários faltando.');
+  console.log('[binaries] Iniciando download...\n');
 
-  let allSuccess = true;
+  await installFFmpeg();
+  await installExifTool();
 
-  // ── 1. ffmpeg + ffprobe ──────────────────────────────────
-  log('=== Baixando ffmpeg/ffprobe ===');
-  if (platform === 'linux') {
-    const ffmpegTar = join(tmpDir, 'ffmpeg.tar.xz');
-    const ok = await downloadWithFallback(urls.ffmpeg, ffmpegTar);
-    if (!ok) {
-      err('falha ao baixar ffmpeg');
-      allSuccess = false;
-    } else {
-      const ffmpegExtracted = join(tmpDir, 'ffmpeg-extracted');
-      extractTar(ffmpegTar, ffmpegExtracted);
-      const binDir = findBinDir(ffmpegExtracted);
-      if (!binDir) {
-        err('não encontrei pasta bin/ no ffmpeg');
-        allSuccess = false;
-      } else {
-        moveFile(join(binDir, 'ffmpeg'), join(BINARIES_DIR, `ffmpeg${urls.ext}`));
-        moveFile(join(binDir, 'ffprobe'), join(BINARIES_DIR, `ffprobe${urls.ext}`));
-      }
-      try { unlinkSync(ffmpegTar); } catch {}
-    }
-  } else {
-    const ffmpegZip = join(tmpDir, 'ffmpeg.zip');
-    const ok = await downloadWithFallback(urls.ffmpeg, ffmpegZip);
-    if (!ok) {
-      err('falha ao baixar ffmpeg');
-      allSuccess = false;
-    } else {
-      const ffmpegExtracted = join(tmpDir, 'ffmpeg-extracted');
-      extractZip(ffmpegZip, ffmpegExtracted);
-      const binDir = findBinDir(ffmpegExtracted);
-      if (!binDir) {
-        err('não encontrei pasta bin/ no ffmpeg');
-        allSuccess = false;
-      } else {
-        moveFile(join(binDir, `ffmpeg${urls.ext}`), join(BINARIES_DIR, `ffmpeg${urls.ext}`));
-        moveFile(join(binDir, `ffprobe${urls.ext}`), join(BINARIES_DIR, `ffprobe${urls.ext}`));
-      }
-      try { unlinkSync(ffmpegZip); } catch {}
-    }
-  }
+  console.log('\n[binaries] ========================================');
+  console.log('[binaries] ✅ Todos os binários foram instalados.');
+  console.log('[binaries] ========================================');
 
-  // ── 2. exiftool ──────────────────────────────────────────
-  log('=== Baixando exiftool ===');
-  if (platform === 'linux') {
-    const exifTar = join(tmpDir, 'exiftool.tar.gz');
-    const ok = await downloadWithFallback(urls.exiftool, exifTar);
-    if (!ok) {
-      err('falha ao baixar exiftool');
-      allSuccess = false;
-    } else {
-      const exifExtracted = join(tmpDir, 'exiftool-extracted');
-      extractTar(exifTar, exifExtracted);
-      const exifSrc = findFile(exifExtracted, /^exiftool$/i);
-      if (exifSrc) {
-        moveFile(exifSrc, join(BINARIES_DIR, `exiftool${urls.ext}`));
-      } else {
-        err('não encontrei exiftool no arquivo');
-        allSuccess = false;
-      }
-      try { unlinkSync(exifTar); } catch {}
-    }
-  } else {
-    const exifZip = join(tmpDir, 'exiftool.zip');
-    const ok = await downloadWithFallback(urls.exiftool, exifZip);
-    if (!ok) {
-      err('falha ao baixar exiftool');
-      allSuccess = false;
-    } else {
-      const exifExtracted = join(tmpDir, 'exiftool-extracted');
-      extractZip(exifZip, exifExtracted);
-      const exifSrc = findFile(exifExtracted, /^exiftool.*\.exe$/i);
-      if (exifSrc) {
-        moveFile(exifSrc, join(BINARIES_DIR, `exiftool${urls.ext}`));
-      } else {
-        err('não encontrei exiftool.exe no ZIP');
-        allSuccess = false;
-      }
-      try { unlinkSync(exifZip); } catch {}
-    }
-  }
-
-  // ── 3. Limpeza ──────────────────────────────────────────
-  log('limpando temporários...');
-  try { 
-    if (platform === 'win32') {
-      execSync(`powershell -NoProfile -Command "Remove-Item -Recurse -Force '${tmpDir}'"`, { stdio: 'ignore' });
-    } else {
-      execSync(`rm -rf '${tmpDir}'`);
-    }
-  } catch {}
-
-  // ── 4. Validação final ───────────────────────────────────
-  const results = {
-    ffmpeg: existsSync(join(BINARIES_DIR, `ffmpeg${urls.ext}`)),
-    ffprobe: existsSync(join(BINARIES_DIR, `ffprobe${urls.ext}`)),
-    exiftool: existsSync(join(BINARIES_DIR, `exiftool${urls.ext}`)),
-  };
-
-  console.log('\n[binaries] resultado final:');
-  for (const [name, ok] of Object.entries(results)) {
-    console.log(`  ${ok ? '✅' : '❌'} ${name}${urls.ext}`);
-  }
-
-  if (!Object.values(results).every(Boolean)) {
-    err('alguns binários faltando.');
-    console.log('\n=== DOWNLOAD MANUAL (Windows) ===');
-    console.log('1. ffmpeg/ffprobe:');
-    console.log('   https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip');
-    console.log('   → Extraia bin/ffmpeg.exe e bin/ffprobe.exe para src-tauri/binaries/');
-    console.log('\n2. exiftool:');
-    console.log('   https://exiftool.org/ (clique em "Windows Executable")');
-    console.log('   → Renomeie exiftool(-k).exe para exiftool.exe');
-    console.log('   → Coloque em src-tauri/binaries/');
-    process.exit(1);
-  }
-
-  log('🎉 todos os binários prontos!');
+  fs.rmSync(TMP_DIR, { recursive: true, force: true });
+  console.log('[binaries] 🧹 Arquivos temporários removidos.');
 }
 
-main().catch((e) => {
-  err(e.message || e);
+main().catch(error => {
+  console.error('\n[binaries] ❌ Erro:', error.message);
   process.exit(1);
 });
