@@ -12,13 +12,12 @@
   <link rel="stylesheet" href="player.css" />
   <link rel="stylesheet" href="timeline.css" />
   <link rel="stylesheet" href="modals.css" />
-  <link rel="stylesheet" href="queue.css" />
-
   <base target="_blank">
+<base target="_blank">
 </head>
 <body>
   <!-- ============================================================
-       TOPO: menu + fila
+       TOPO: menu
        ============================================================ -->
   <div class="menu-bar">
     <span class="menu-title">DECUPAGEM</span>
@@ -49,6 +48,7 @@
         <div class="dropdown-content">
           <a href="#" data-action="pasteAnnot">Colar Anotações <span class="shortcut-hint">Ctrl+Shift+P</span></a>
           <a href="#" data-action="audioModels">Buscar Padrão <span class="shortcut-hint">Ctrl+Shift+F</span></a>
+          <a href="#" data-action="editDefaultExportFormat">Alterar Padrão de Exportação <span class="shortcut-hint">Ctrl+Shift+X</span></a>
         </div>
       </div>
       <div class="dropdown">
@@ -61,21 +61,7 @@
         </div>
       </div>
     </div>
-    <button id="queueToggleBtn" class="queue-toggle-btn" type="button">
-      FILA <span id="queueBadge" class="queue-badge queue-badge-hidden" aria-live="polite">0</span>
-    </button>
     <span class="file-info" id="fileInfo">Nenhum arquivo carregado</span>
-  </div>
-
-  <!-- ============================================================
-       FILA DE CONVERSÃO (drawer)
-       ============================================================ -->
-  <div id="queueDrawer" class="queue-drawer">
-    <button id="queueAddBtn" class="queue-add-btn" type="button">
-      <span class="queue-add-icon">+</span>
-      <span class="queue-add-label">ABRIR</span>
-    </button>
-    <div id="queueList" class="queue-list"></div>
   </div>
 
   <!-- ============================================================
@@ -157,7 +143,14 @@
       <div id="segmentsList" class="segments-list"></div>
 
       <div class="sidebar-actions">
-        <button id="exportBtn" class="btn-export" type="button">Exportar</button>
+        <div class="export-container">
+          <div id="exportBtn" class="btn-export btn-export--split">
+            <span id="btnMainExport" class="btn-export-main">Exportar TXT</span>
+            <span class="btn-export-divider"></span>
+            <span id="btnArrowExport" class="btn-export-arrow">▼</span>
+          </div>
+          <div id="exportMenu" class="export-menu"></div>
+        </div>
         <button id="copyBtn" class="btn-copy" type="button">Copiar</button>
         <button id="clearBtn" class="btn-clear" type="button">Limpar</button>
       </div>
@@ -360,6 +353,65 @@
       <div class="modal-buttons">
         <button id="shortcutsResetBtn" class="modal-btn-secondary" type="button">Restaurar Padrões</button>
         <button id="shortcutsModalCancel" class="modal-btn-secondary" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: FORMATO PADRÃO DE EXPORTAÇÃO
+       ============================================================ -->
+  <div id="modalFormato" class="modal">
+    <div class="modal-content">
+      <span class="modal-close" id="modalFormatoClose" role="button" tabindex="0" aria-label="Fechar" title="Fechar">×</span>
+      <h2>Formato padrão de exportação</h2>
+
+      <div class="formato-options" id="formatoOptions">
+        <button type="button" class="formato-btn" data-formato="txt">TXT</button>
+        <button type="button" class="formato-btn" data-formato="fcpxml">XML</button>
+      </div>
+
+      <div class="exclusion-mode-section">
+        <h3>Trechos não marcados (XML)</h3>
+
+        <div class="checkbox-right-group">
+          <label class="checkbox-right-label">
+            <span>Tudo que não for marcado será excluído</span>
+            <input type="checkbox" class="checkbox-right" id="exclusionModeInvert">
+          </label>
+        </div>
+
+        <div class="checkbox-right-group">
+          <label class="checkbox-right-label">
+            <span id="excludeTagCheckboxLabel">Criar uma tag de excluir</span>
+            <input type="checkbox" class="checkbox-right" id="exclusionModeExcludeTag">
+          </label>
+          <span class="field-hint">Use quando forem poucos trechos a remover: marque-os com a tag e o resto do vídeo é mantido.</span>
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <button id="btnConfirmarFormato" class="modal-btn-primary" type="button">Confirmar</button>
+        <button id="btnCancelarFormato" class="modal-btn-secondary" type="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: MODO DE OCR (MANUAL / AUTOMÁTICO) — POR TAG
+       ============================================================ -->
+  <div id="modalOcrMode" class="modal">
+    <div class="modal-content">
+      <h2>Como capturar o OCR desta tag?</h2>
+      <p class="ocr-mode-hint">
+        Escolha se o OCR desta tag é feito manualmente toda vez, ou
+        automaticamente sempre na mesma área da tela.
+      </p>
+      <div class="ocr-mode-options" id="ocrModeOptions">
+        <button type="button" class="ocr-mode-btn active" data-mode="manual">Manual — seleciono a área toda vez</button>
+        <button type="button" class="ocr-mode-btn" data-mode="auto">Automático — sempre a mesma área</button>
+      </div>
+      <div class="modal-buttons">
+        <button id="btnConfirmarOcrMode" class="modal-btn-primary" type="button">Confirmar</button>
       </div>
     </div>
   </div>

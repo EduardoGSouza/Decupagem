@@ -275,6 +275,95 @@ body {
 
 .btn-export:hover { background: #0099dd; }
 
+/* ── EXPORT SPLIT BUTTON + DROPDOWN ────────────────────────── */
+.export-container {
+  position: relative;
+  width: 100%;
+}
+
+.btn-export--split {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.btn-export-main {
+  flex: 1;
+  padding: 10px 12px;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.btn-export-main:hover {
+  background: #0099dd;
+}
+
+.btn-export-divider {
+  width: 1px;
+  background: rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.btn-export-arrow {
+  padding: 10px 10px;
+  cursor: pointer;
+  font-size: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.btn-export-arrow:hover {
+  background: #0099dd;
+}
+
+/* Mesmo padrão visual do .dropdown-content do menu superior */
+.export-menu {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  padding: 4px;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.export-menu.show {
+  display: flex;
+}
+
+.export-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.export-menu-item:hover {
+  background: var(--accent-blue);
+  color: #000;
+}
+
 .btn-copy:hover,
 .btn-clear:hover {
   border-color: var(--accent-blue);
@@ -1393,4 +1482,20 @@ input[type="checkbox"].checkbox-right:focus-visible {
 
 .dropdown-trigger:focus {
   outline: none;
+}
+/* =============================================================
+   TOAST DE INFORMAÇÃO (avisos rápidos genéricos)
+   ============================================================= */
+.info-toast {
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
 }

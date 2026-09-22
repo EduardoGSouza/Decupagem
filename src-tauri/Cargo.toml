@@ -1,6 +1,6 @@
 [package]
 name = "decupagem"
-version = "4.1.0"
+version = "4.2.0"
 edition = "2021"
 
 [build-dependencies]
@@ -20,7 +20,7 @@ hound = "3.5"
 rayon = "1.7"
 zip = "2.4"
 image = { version = "0.24", default-features = false, features = ["png"] }
-tauri = { version = "1.5", features = [
+tauri = { version = "1.5", features = [ "dialog-save",
   "protocol-asset",
   "fs-write-file",
   "fs-read-dir",

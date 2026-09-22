@@ -29,6 +29,7 @@ export const DEFAULT_SHORTCUTS: ShortcutDef[] = [
   { id: 'closeVideo', label: 'Fechar Vídeo', category: 'Ferramentas', defaultKey: 'Ctrl+Shift+F', customizable: true },
   { id: 'exportSegments', label: 'Exportar', category: 'Ferramentas', defaultKey: 'Ctrl+Shift+E', customizable: true },
   { id: 'copySegments', label: 'Copiar', category: 'Ferramentas', defaultKey: 'Ctrl+Shift+C', customizable: true },
+  { id: 'editDefaultExportFormat', label: 'Alterar Padrão de Exportação', category: 'Ferramentas', defaultKey: 'Ctrl+Shift+X', customizable: true },
   { id: 'toggleWaveform', label: 'Alternar Waveform', category: 'Exibir', defaultKey: 'Ctrl+W', customizable: true },
   { id: 'resetSettings', label: 'Redefinir Configurações', category: 'Ferramentas', defaultKey: 'Ctrl+Shift+R', customizable: true },
 ];
@@ -56,12 +57,24 @@ export function saveShortcut(id: string, key: string) {
   const overrides = loadShortcuts();
   overrides[id] = key;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
-  syncMenuShortcutHints();   // ← sincroniza menus ao rebindar
+  syncMenuShortcutHints();
 }
 
 export function resetShortcuts() {
   localStorage.removeItem(STORAGE_KEY);
-  syncMenuShortcutHints();   // ← sincroniza menus ao restaurar
+  syncMenuShortcutHints();
+}
+
+/* ═══════════════════════════════════════════════════════════
+NORMALIZAÇÃO DE ATALHO — comparação sem distinguir caixa
+(Caps Lock ligado ou desligado dá no mesmo) e aceitando
+formatos legacy como "KeyQ" (vira "Q").
+═══════════════════════════════════════════════════════════ */
+export function normalizeHotkey(h: string): string {
+  let s = String(h ?? '').trim();
+  if (!s) return '';
+  if (/^Key[A-Z]$/i.test(s)) s = s.slice(3);
+  return s.toUpperCase();
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -87,6 +100,9 @@ export function syncMenuShortcutHints(): void {
   });
 }
 
+/* ═══════════════════════════════════════════════════════════
+CAPTURA DE TECLA (formato canônico: "Q", "F6", "Ctrl+Q"...)
+═══════════════════════════════════════════════════════════ */
 export function formatKey(e: KeyboardEvent): string | null {
   const modifierKeys = ['Control', 'Alt', 'Shift', 'Meta'];
   if (modifierKeys.includes(e.key)) return null;
@@ -128,7 +144,8 @@ export function isKeyMatch(e: KeyboardEvent, binding: string): boolean {
   } else if (eventKey.length === 1) {
     eventKey = eventKey.toUpperCase();
   }
-  return eventKey === keyPart;
+  // Comparação SEM distinguir caixa (Caps Lock não importa)
+  return eventKey.toUpperCase() === keyPart.toUpperCase();
 }
 
 export function checkGlobalShortcut(e: KeyboardEvent): string | null {

@@ -16,6 +16,15 @@ let segDelegationOk = false;
 let timelineDelegationOk = false;
 let tagsDelegationOk = false;
 
+/**
+ * "Âncora" da seleção em intervalo (Shift+clique): guarda o id do último
+ * segmento clicado normalmente (sem Ctrl/Shift). Um Shift+clique posterior
+ * seleciona todos os segmentos entre essa âncora e o item clicado, na
+ * ordem em que aparecem na lista (mesmo comportamento de listas do
+ * Windows Explorer / planilhas).
+ */
+let rangeSelectAnchorId: string | null = null;
+
 export function renderSegmentsList() {
   const list = document.querySelector(".segments-list");
   if (!list) return;
@@ -81,14 +90,54 @@ export function renderSegmentsList() {
       if (!item) return;
       const id = item.dataset.id!;
 
-      // Ctrl+Click = seleção múltipla (batch)
+      // Shift+Click = seleção em intervalo (range), a partir da última âncora
+      if (e.shiftKey) {
+        e.preventDefault();
+        const ordered = G.state.segments; // já ordenado pelo sort acima de renderSegmentsList
+        const anchorId = rangeSelectAnchorId ?? G.state.currentSegmentId ?? id;
+        const anchorIndex = ordered.findIndex((s) => s.id === anchorId);
+        const targetIndex = ordered.findIndex((s) => s.id === id);
+
+        if (anchorIndex === -1 || targetIndex === -1) {
+          // Âncora não existe mais na lista (ex: segmento removido): trata
+          // como clique normal a partir daqui.
+          rangeSelectAnchorId = id;
+          if (G.state.mergeMode) {
+            toggleSegmentForMerge(id);
+          } else {
+            if (G.state.selectedForBatch.size > 0) {
+              dispatch({ type: 'segments/batchSelectClear' });
+            }
+            selectSegment(id);
+          }
+          return;
+        }
+
+        const from = Math.min(anchorIndex, targetIndex);
+        const to = Math.max(anchorIndex, targetIndex);
+        const rangeIds = ordered.slice(from, to + 1).map((s) => s.id);
+
+        if (G.state.mergeMode) {
+          // Modo de mesclagem usa selectedForMerge (não passa por dispatch)
+          for (const rid of rangeIds) G.state.selectedForMerge.add(rid);
+          renderSegmentsList();
+        } else {
+          dispatch({ type: 'segments/batchSelectRange', payload: { ids: rangeIds } });
+        }
+        return;
+      }
+
+      // Ctrl+Click = seleção múltipla (batch), item por item
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
+        rangeSelectAnchorId = id; // Ctrl+clique também vira a nova âncora para um Shift+clique seguinte
         dispatch({ type: 'segments/batchSelect', payload: { id, toggle: true } });
         return;
       }
 
-      // Click normal limpa a seleção batch e seleciona o segmento
+      // Click normal limpa a seleção batch, seleciona o segmento e vira a nova âncora
+      rangeSelectAnchorId = id;
+
       if (G.state.selectedForBatch.size > 0) {
         dispatch({ type: 'segments/batchSelectClear' });
       }

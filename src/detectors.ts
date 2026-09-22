@@ -39,7 +39,7 @@ async function runFfmpegWithParser(
   }
 ): Promise<Array<{ start: number; end: number }>> {
   return new Promise((resolve, reject) => {
-    const cmd =  Command.sidecar('binaries/ffmpeg', args);
+    const cmd = Command.sidecar('binaries/ffmpeg', args);
     let child: Child | null = null;
     let stderrAccumulator = '';
     let lastMidpoint: number | undefined;
@@ -63,7 +63,6 @@ async function runFfmpegWithParser(
     function processLine(line: string) {
       const trimmed = line.trim();
       if (!trimmed) return;
-
       const parsed = parser(trimmed);
       if (parsed) {
         const { start, end } = parsed;
@@ -81,7 +80,6 @@ async function runFfmpegWithParser(
           lastMidpoint = midpoint;
         }
       }
-
       // Não emite mais progresso percentual
       // Removida a lógica de time=...
     }
@@ -104,9 +102,10 @@ async function runFfmpegWithParser(
       if (stderrAccumulator.trim()) {
         processLine(stderrAccumulator);
       }
-
       if (data.code !== 0) {
-        safeReject(new Error(`ffmpeg falhou (código ${data.code})`));
+        // MELHORIA: Inclui o stderr para ver o motivo exato do crash
+        const errorMsg = stderrAccumulator.trim() || 'Sem mensagens de erro no stderr';
+        safeReject(new Error(`ffmpeg falhou (código ${data.code}). Motivo: ${errorMsg}`));
       } else {
         if (boundingMode === 'midpoints' && lastMidpoint !== undefined) {
           const endTime = toSec ?? fromSec + 1;
@@ -149,6 +148,7 @@ export async function detectBlackScenes(options: DetectorOptions & {
   } = options;
 
   const duration = toSec ? toSec - fromSec : undefined;
+
   const args = [
     '-hide_banner',
     '-ss', fromSec.toFixed(5),
@@ -193,8 +193,8 @@ export async function detectSilence(options: DetectorOptions & {
   } = options;
 
   const duration = toSec ? toSec - fromSec : undefined;
-  const noiseParam = String(noiseThresholdDb).endsWith('dB') 
-    ? noiseThresholdDb 
+  const noiseParam = String(noiseThresholdDb).endsWith('dB')
+    ? noiseThresholdDb
     : `${noiseThresholdDb}dB`;
 
   // Filtro otimizado: resample para 8kHz, mono se necessário, e silencedetect
@@ -215,11 +215,10 @@ export async function detectSilence(options: DetectorOptions & {
   ];
 
   return new Promise((resolve, reject) => {
-    const cmd =  Command.sidecar('binaries/ffmpeg', args);
+    const cmd = Command.sidecar('binaries/ffmpeg', args);
     let child: Child | null = null;
     let stderrAccumulator = '';
     let isResolved = false;
-
     let pendingStart: number | null = null;
     const segments: Array<{ start: number; end: number }> = [];
     const seen = new Set<string>();
@@ -251,7 +250,6 @@ export async function detectSilence(options: DetectorOptions & {
     function processLine(line: string) {
       const trimmed = line.trim();
       if (!trimmed) return;
-
       const startMatch = trimmed.match(/silence_start:\s*([\d.]+)/);
       if (startMatch) {
         const start = parseFloat(startMatch[1]);
@@ -260,13 +258,11 @@ export async function detectSilence(options: DetectorOptions & {
         }
         return;
       }
-
       const endMatch = trimmed.match(/silence_end:\s*([\d.]+)\s*\|\s*silence_duration:\s*([\d.]+)/);
       if (endMatch) {
         const end = parseFloat(endMatch[1]);
         const dur = parseFloat(endMatch[2]);
         if (isNaN(end) || isNaN(dur) || end <= 0) return;
-
         let start: number;
         if (pendingStart !== null) {
           start = pendingStart;
@@ -274,11 +270,9 @@ export async function detectSilence(options: DetectorOptions & {
         } else {
           start = Math.max(0, end - dur);
         }
-
         if (end <= start) return;
         emitSegment(start, end);
       }
-
       // Não emite mais progresso
     }
 
@@ -303,9 +297,10 @@ export async function detectSilence(options: DetectorOptions & {
           processLine(line);
         }
       }
-
       if (data.code !== 0) {
-        safeReject(new Error(`ffmpeg falhou (código ${data.code})`));
+        // MELHORIA: Inclui o stderr para ver o motivo exato do crash
+        const errorMsg = stderrAccumulator.trim() || 'Sem mensagens de erro no stderr';
+        safeReject(new Error(`ffmpeg falhou (código ${data.code}). Motivo: ${errorMsg}`));
       } else {
         if (boundingMode === 'midpoints') {
           const midpoints = segments.map(s => s.start + (s.end - s.start) / 2);
@@ -343,125 +338,63 @@ export async function detectSilence(options: DetectorOptions & {
 export async function detectSceneChanges(options: DetectorOptions & {
   minChange?: number;
   includeLastSegment?: boolean;
+  fastMode?: boolean;
 }): Promise<Array<{ start: number; end: number }>> {
   const {
     filePath, fromSec = 0, toSec,
     minChange = 0.4, includeLastSegment = true,
+    fastMode = false,
     onProgress, abortSignal, onSegment,
   } = options;
 
   const duration = toSec ? toSec - fromSec : undefined;
 
-  // REDUZ RESOLUÇÃO E USA VSYNC 0 PARA ACELERAR
   const args = [
     '-hide_banner',
+    // MODO RÁPIDO: o decoder descarta frames que não são keyframes.
+    // A detecção passa a comparar apenas keyframes (muito mais rápido).
+    ...(fastMode ? ['-skip_frame', 'nokey'] : []),
     '-ss', fromSec.toFixed(5),
     '-i', filePath,
     ...(duration ? ['-t', duration.toFixed(5)] : []),
     '-map', '0:v:0',
-    '-vf', `scale=320:-2,select='gt(scene,${minChange})',metadata=print:file=-:direct=1`,
-    '-vsync', '0', // descarta quadros duplicados
+    '-vf', `scale=320:-2,select=gt(scene\\,${minChange}),showinfo`,
+    '-fps_mode', 'passthrough',
     '-f', 'null', '-',
   ];
 
-  return new Promise((resolve, reject) => {
-    const cmd =  Command.sidecar('binaries/ffmpeg', args);
-    let child: Child | null = null;
-    let stdoutAccumulator = '';
-    let stderrAccumulator = '';
-    let lastTime: number | undefined;
-    const segments: Array<{ start: number; end: number }> = [];
-    let isResolved = false;
+  let lastTime: number | undefined;
 
-    function safeResolve(result: Array<{ start: number; end: number }>) {
-      if (!isResolved) {
-        isResolved = true;
-        resolve(result);
-      }
-    }
-
-    function safeReject(err: Error) {
-      if (!isResolved) {
-        isResolved = true;
-        reject(err);
-      }
-    }
-
-    function emitSegment(start: number, end: number) {
-      const seg = { start, end };
-      segments.push(seg);
-      onSegment?.(seg);
-    }
-
-    function processStdoutLine(line: string) {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-
-      const match = trimmed.match(/^frame:\d+\s+pts:\d+\s+pts_time:([\d.]+)/);
-      if (!match) return;
-
+  const segments = await runFfmpegWithParser(args, {
+    onProgress,
+    boundingMode: 'intervals',
+    fromSec,
+    toSec,
+    abortSignal,
+    onSegment,
+    parser: (line) => {
+      const match = line.match(/pts_time:\s*([\d.]+)/);
+      if (!match) return null;
       const time = parseFloat(match[1]);
-      if (Number.isNaN(time)) return;
+      if (Number.isNaN(time)) return null;
 
       if (lastTime != null && time > lastTime) {
-        emitSegment(fromSec + lastTime, fromSec + time);
+        const seg = { start: lastTime, end: time };
+        lastTime = time;
+        return seg;
       }
+
       lastTime = time;
-    }
-
-    function flushStdoutLines() {
-      const lines = stdoutAccumulator.split(/\r?\n/);
-      stdoutAccumulator = lines.pop() || '';
-      for (const line of lines) {
-        processStdoutLine(line);
-      }
-    }
-
-    function flushStderrLines() {
-      // Não processamos mais progresso
-      const lines = stderrAccumulator.split(/\r?\n/);
-      stderrAccumulator = lines.pop() || '';
-      // apenas descartamos
-    }
-
-    cmd.stdout.on('data', (chunk: string) => {
-      stdoutAccumulator += chunk;
-      flushStdoutLines();
-    });
-
-    cmd.stderr.on('data', (chunk: string) => {
-      stderrAccumulator += chunk;
-      flushStderrLines();
-    });
-
-    cmd.on('close', (data: { code: number; signal: number | null }) => {
-      flushStdoutLines();
-      if (stdoutAccumulator.trim()) flushStdoutLines();
-
-      if (data.code !== 0) {
-        safeReject(new Error(`ffmpeg falhou (código ${data.code})`));
-      } else {
-        if (includeLastSegment && lastTime !== undefined) {
-          const end = toSec !== undefined ? toSec : lastTime + 1;
-          emitSegment(fromSec + lastTime, end);
-        }
-        safeResolve(segments);
-      }
-    });
-
-    cmd.on('error', (err: string) => {
-      safeReject(new Error(`ffmpeg erro: ${err}`));
-    });
-
-    cmd.spawn().then((c) => {
-      child = c;
-      if (abortSignal) {
-        abortSignal.addEventListener('abort', () => {
-          child?.kill().catch(() => {});
-        });
-      }
-    }).catch((err) => {
-      safeReject(err);
-    });
+      return null;
+    },
   });
+
+  if (includeLastSegment && lastTime !== undefined) {
+    const relativeEnd = toSec !== undefined ? toSec - fromSec : lastTime + 1;
+    const seg = { start: fromSec + lastTime, end: fromSec + relativeEnd };
+    segments.push(seg);
+    onSegment?.(seg);
+  }
+
+  return segments;
 }

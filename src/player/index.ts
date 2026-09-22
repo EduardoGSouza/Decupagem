@@ -9,6 +9,7 @@ import { STORAGE_KEYS } from '../constants.js';
 import { importAnnotationsFromText } from '../io/index.js';
 import { saveTagsToStorage } from '../tags/index.js';
 import { closeAnnotateModal, closeTimeEditModal } from '../ui/modals.js';
+import { resetOcrShortcutModes } from '../ui/ocr-capture.js';
 import { tryRemuxProxy, createVideoProxy } from '../ffmpeg/index.js';
 import { html5ifiedPrefix } from '../utils/common.js';
 import { clearHistory } from '../history.js';
@@ -412,6 +413,7 @@ export function resetAfterLoad(label: string) {
   if (ocrReset) {
     saveTagsToStorage(G.state.tags);
   }
+  resetOcrShortcutModes();
 
   closeAnnotateModal();
   closeTimeEditModal();

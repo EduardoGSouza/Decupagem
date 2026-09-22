@@ -201,7 +201,7 @@ export async function loadVideo(pickedPath?: string | string[]) {
         opened = true;
       } else {
         // Já abrimos um vídeo nesta seleção — os demais compatíveis
-        // não são carregados automaticamente (evita depender da fila).
+        // não são carregados automaticamente nesta mesma ação.
         skippedCompatibleCount++;
       }
 
@@ -227,7 +227,7 @@ export async function loadVideo(pickedPath?: string | string[]) {
 
 function showInfoToast(message: string) {
   const toast = document.createElement('div');
-  toast.className = 'queue-notification';
+  toast.className = 'info-toast';
   toast.textContent = message;
   toast.style.cssText = `
     position: fixed;

@@ -1,4 +1,3 @@
-import { G } from '../globals.js';
 import { buildExportText } from '../segments/index.js';
 import { parseEmbeddedCopyTextToDrafts, importDraftsToState } from '../segments/index.js';
 import { isTauriRuntime } from '../utils/common.js';
@@ -18,13 +17,12 @@ export async function importAnnotationsFromFile(filePath: string) {
   await importAnnotationsFromText(text);
 }
 
-export function exportSegments() {
-  const txt = buildExportText();
-  if (!txt) {
-    alert("Nenhum segmento para exportar");
-    return;
-  }
-  downloadTextFile(txt, "segmentos-decupagem.txt");
+export async function exportSegments() {
+  // Delega para o novo fluxo de exportação (respeita o formato padrão
+  // escolhido pelo usuário: TXT, EDL ou FCPXML). Mantido por compatibilidade
+  // com o atalho Ctrl+Shift+E e menus que ainda chamam exportSegments().
+  const { getDefaultFormat, exportInFormat } = await import('../ui/export-menu.js');
+  await exportInFormat(getDefaultFormat());
 }
 
 export async function copySegmentsToClipboard() {

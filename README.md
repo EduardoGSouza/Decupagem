@@ -1,115 +1,118 @@
-# Decupagem
+# Decoupling
 
-Aplicativo desktop para anotação e segmentação temporal de vídeos e áudios. Permite marcar eventos, criar segmentos, adicionar anotações e exportar dados de minutagem sem alterar os arquivos de mídia.
+> Documentation in Portuguese.
 
-Construído com Tauri, Rust e TypeScript, com reprodução precisa por quadro, waveform interativa e recursos de detecção automática baseados em FFmpeg.
+Desktop application for annotating and time-segmenting videos and audio. Allows you to mark events, create segments, add annotations, and export timing data without modifying the media files.
 
-## Recursos
+Built using Tauri, Rust, and TypeScript, featuring precise frame-by-frame playback, an interactive waveform, and automatic detection capabilities based on FFmpeg.
 
-### Segmentos e tags
+## Resources
 
-- **Tags de intervalo:** primeiro clique define o IN e o segundo define o OUT.
-- **Tags de ponto:** marcam um instante específico.
-- **Tag de bloco fixo:** segmento-base usado como referência.
-- Criação e remoção dinâmica de tags.
-- Atalhos de teclado personalizáveis.
-- Cores automáticas para visualização dos tipos de tag.
-- Seleção múltipla com `Ctrl+Click`.
-- Operações em lote: mesclar, alterar tag e excluir.
+### Segments and tags
+
+*   Interval tags: the first click defines the IN, and the second defines the OUT.
+*   Point tags: mark a specific moment in time.
+*   Fixed block tag: a base segment used as a reference.
+*   Dynamic creation and removal of tags.
+*   Customizable keyboard shortcuts.
+*   Automatic cores for displaying tag types.
+*   Multiple choice question with `Ctrl+Click` .
+*   Batch operations: merge, modify tags, and delete.
 
 ### Waveform
 
-- Modo em que a waveform se desloca e o playhead permanece fixo.
-- Modo em que a waveform permanece em páginas e o playhead percorre a página.
-- Zoom horizontal e vertical independentes.
-- Pan e arraste com o mouse.
-- Tooltip com indicação de tempo.
-- Clique na timeline ou waveform pode pausar a reprodução.
+*   The way the waveform moves and the playhead remains stationary.
+*   The way the waveform remains on the pages, and the playhead moves along the page.
+*   Independent horizontal and vertical zoom.
+*   Pan and drag with the mouse.
+*   Tooltip with time indicator.
+*   Clicking on the timeline or waveform can pause playback.
 
-### Detecção automática
+### Automatic detection
 
-Recursos baseados em FFmpeg:
+Resources based on FFmpeg:
 
-- Detecção de tela preta (`blackdetect`).
-- Detecção de silêncio (`silencedetect`).
-- Detecção de mudança de cena (`scene`).
-- Comparação de waveform para localizar um trecho de áudio.
-- Inversão das detecções para transformar intervalos não detectados em segmentos.
+*   Black screen detection ( `blackdetect` ).
+*   Silence detection ( `silencedetect` ).
+*   Scene change detection ( `scene` ).
+*   Waveform comparison to identify a specific audio segment.
+*   Inverting the detections to transform undetected intervals into segments.
 
-### OCR
+### Optical Character Recognition
 
-- OCR do segmento selecionado com `Ctrl+Shift+O`.
-- Utiliza Tesseract.js.
+*   OCR on the selected segment with `Ctrl+Shift+O` .
+*   Utilizes Tesseract.js.
 
-### Importação e exportação
+### Import and export
 
-- Exportação dos segmentos em texto com início e fim.
-- Cópia para a área de transferência.
-- Importação de arquivos `.txt` ou texto colado.
-- Extração de anotações incorporadas nos metadados do vídeo via `ffprobe`/ExifTool.
+*   Exporting segments in text format, with start and end markers.
+*   Copy to clipboard.
+*   Import of files `.txt` or pasted text.
+*   Extracting notes embedded in the video's metadata via `ffprobe` /ExifTool.
 
-### Reprodução
+### Reproduction
 
-- Velocidade de `0,25x` a `3x`.
-- Avanço e retrocesso quadro a quadro, respeitando o FPS do vídeo.
-- Pulos de tempo configuráveis.
-- Controle de volume.
-- Pausa automática ao interagir com timeline/waveform.
+*   Speed from `0,25x` to `3x` .
+*   Moving forward and backward frame by frame, while maintaining the video's frame rate.
+*   Adjustable time delays.
+*   Volume control.
+*   Automatic pause when interacting with the timeline/waveform.
 
-## Atalhos de teclado
+## Keyboard shortcuts
 
-| Tecla | Ação |
-|---|---|
-| `Space` | Reproduzir / pausar |
-| `I` | Marcar IN |
-| `O` | Marcar OUT |
-| `← / →` | Avançar / retroceder 1 quadro |
-| `Shift + ← / →` | Avançar / retroceder 1 segundo |
-| `Ctrl + ← / →` | Pulo configurável |
-| `↑ / ↓` | Selecionar segmento anterior / próximo |
-| `Shift + ↑ / ↓` | Aumentar / diminuir velocidade |
-| `Backspace` | Remover OUT e transformar em ponto |
-| `Delete` | Excluir segmento selecionado |
-| `Ctrl + Shift + O` | Executar OCR no segmento selecionado |
-| `Ctrl + Z / Ctrl + Y` | Desfazer / refazer |
-| `Ctrl + W` | Mostrar / ocultar waveform |
-| `Ctrl + Shift + F` | Fechar vídeo |
-| `Ctrl + Shift + E` | Exportar |
-| `Ctrl + Shift + C` | Copiar |
-| `F1–F12 / 1–9` | Atalhos das tags |
-| `Esc` | Cancelar modo de mesclagem |
+| Key | Action |
+| --- | --- |
+| Space | Play/Pause |
+| I | Mark as In |
+| O | Mark as Out |
+| ← / → | Move forward/backward, 1 frame |
+| Shift + ← / → | Move forward/backward 1 second |
+| Ctrl + ← / → | Configurable control |
+| ↑ / ↓ | Select previous/next segment |
+| Shift + ↑ / ↓ | Increase/decrease speed |
+| Backspace | Remove "OUT" and convert it into a point. |
+| Delete | Exclude selected segment |
+| Ctrl + Shift + O | Run OCR on the selected segment |
+| Ctrl + Z / Ctrl + Y | Undo / redo |
+| Ctrl + W | Show/hide waveform |
+| Ctrl + Shift + F | Close video |
+| Ctrl + Shift + E | Export |
+| Ctrl + Shift + C | Copy |
+| F1–F12 / 1–9 | Tag shortcuts |
+| Esc | Disable merge mode |
 
-> Clique com o botão direito na régua da timeline para alterar o intervalo dos marcadores de tempo.
+> Right-click on the timeline ruler to change the time marker interval.
 
-## Requisitos
+## Requirements
 
-- Node.js `>= 18`
-- Rust toolchain
-- Git (opcional)
+*   Node.js `>= 18`
+*   Rust toolchain
+*   Git (optional)
 
-As ferramentas externas necessárias — FFmpeg, ffprobe e ExifTool — são preparadas pelo projeto.
+The necessary external tools – FFmpeg, ffprobe, and ExifTool – are prepared by the project.
 
-## Instalação
+## Installation
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/decupagem.git
-cd decupagem
+git clone https://github.com/EduardoGSouza/Decupagem.git
+
+cd Decupagem
 npm install
 npm run setup:binaries
 ```
 
-O script de configuração prepara os binários para **Windows, macOS e Linux**. Eles ficam em `src-tauri/binaries/` e não devem ser versionados no repositório.
+The configuration script prepares binaries for Windows, macOS, and Linux. These files are located at \` `src-tauri/binaries/` \` and should not be versioned in the repository.
 
-### Instalação manual dos binários
+### Manual installation of binaries
 
-Caso a configuração automática falhe:
+If automatic configuration fails:
 
 **Windows**
 
-1. Baixe FFmpeg/ffprobe.
-2. Coloque `ffmpeg.exe` e `ffprobe.exe` em `src-tauri/binaries/`.
-3. Baixe o executável do ExifTool.
-4. Renomeie `exiftool(-k).exe` para `exiftool.exe` e coloque-o em `src-tauri/binaries/`.
+1.  Download FFmpeg/ffprobe.
+2.  Place `ffmpeg.exe` and `ffprobe.exe` in `src-tauri/binaries/` .
+3.  Download the ExifTool executable.
+4.  Rename `exiftool(-k).exe` to `exiftool.exe` and place it in `src-tauri/binaries/` .
 
 **macOS**
 
@@ -129,32 +132,32 @@ cp "$(which ffprobe)" src-tauri/binaries/
 cp "$(which exiftool)" src-tauri/binaries/
 ```
 
-## Desenvolvimento
+## Development
 
 ```bash
 npm run tauri dev
 ```
 
-## Build de produção
+## Production process
 
 ```bash
 npm run tauri build
 ```
 
-O instalador gerado inclui os recursos e binários configurados como `externalBin` no `tauri.conf.json`.
+The generated installer includes the features and binaries configured as `externalBin` on `tauri.conf.json` .
 
-## Arquitetura
+## Architecture
 
-| Camada | Tecnologia |
-|---|---|
+| Layer | Technology |
+| --- | --- |
 | Frontend | TypeScript + Canvas 2D API |
 | Backend | Rust + Tauri v1 |
-| Vídeo / áudio | FFmpeg |
-| Waveform | Rust (`generate_waveform`) |
-| Comparação de áudio | Rust (`match_waveform`) |
+| Video/Audio | FFmpeg |
+| Waveform | Rust (generate\\\_waveform) |
+| Audio comparison | Rust (match\\\_waveform) |
 | OCR | Tesseract.js |
 
-## Estrutura do projeto
+## Project structure
 
 ```text
 decupagem/
@@ -177,7 +180,7 @@ decupagem/
 ├── src-tauri/
 │   ├── src/
 │   │   ├── main.rs          # Comandos Tauri
-│   │   └── audio_matcher.rs # Correlação FFT
+│   │   └── audio\_matcher.rs # Correlação FFT
 │   ├── binaries/            # Binários externos (não versionados)
 │   └── tauri.conf.json
 ├── scripts/
@@ -187,51 +190,51 @@ decupagem/
 └── README.md
 ```
 
-## Configuração persistente
+## Persistent configuration
 
-As configurações da aplicação são armazenadas no `localStorage`.
+The application settings are stored in `localStorage` .
 
-| Chave | Descrição |
-|---|---|
-| `decupagem_tags_v3` | Definições personalizadas de tags |
-| `decupagem_nextTagId` | Próximo ID de tag |
-| `decupagem_seek_back_seconds` | Duração do retrocesso |
-| `decupagem_seek_next_seconds` | Duração do avanço |
-| `decupagem_ruler_step_minutes` | Intervalo da régua da timeline |
-| `decupagem_waveform_view_v1` | Zoom e posição da waveform |
-| `decupagem_shortcuts_v1` | Atalhos personalizados |
-| `decupagem_splitters_timeline_v1` | Posições dos painéis da timeline |
-| `decupagem_splitters_waveform_v1` | Posições dos painéis da waveform |
+| Key | Description |
+| --- | --- |
+| decupagem\\\_tags\\\_v3 | Custom tag definitions |
+| decupagem\\\_nextTagId | Next tag ID |
+| decupagem\\\_seek\\\_back\\\_seconds | Duration of the setback |
+| decupagem\\\_seek\\\_next\\\_seconds | Duration of advancement |
+| decupagem\\\_ruler\\\_step\\\_minutes | The interval on the timeline |
+| decupagem\\\_waveform\\\_view\\\_v1 | Zoom and position of the waveform |
+| decupagem\\\_shortcuts\\\_v1 | Custom shortcuts |
+| decupagem\\\_splitters\\\_timeline\\\_v1 | Placement of timeline panels |
+| decupagem\\\_splitters\\\_waveform\\\_v1 | Locations of the waveform panels |
 
-## Fluxo de uso
+## Usage flow
 
-1. Abra um vídeo por arrastar e soltar ou pelo seletor de arquivos.
-2. Crie ou configure as tags necessárias.
-3. Ative a waveform quando precisar de maior precisão.
-4. Use os atalhos para marcar os segmentos durante a reprodução.
-5. Edite os tempos com duplo clique no segmento.
-6. Use o botão direito para adicionar anotações ou executar operações.
-7. Use OCR quando necessário.
-8. Exporte ou copie a minutagem final.
+1.  Open a video by dragging and dropping, or by using the file selector.
+2.  Create or configure the necessary tags.
+3.  Enable waveform mode for greater accuracy.
+4.  Use the shortcuts to mark segments during playback.
+5.  Edit the time by double-clicking on the segment.
+6.  Use the right-click button to add notes or perform actions.
+7.  Use OCR when necessary.
+8.  Export or copy the final layout.
 
-## Tecnologias
+## Technologies
 
-- [Tauri](https://tauri.app/) — aplicação desktop multiplataforma.
-- [FFmpeg](https://ffmpeg.org/) — reprodução, detecção e processamento de mídia.
-- [ExifTool](https://exiftool.org/) — leitura e escrita de metadados.
-- [Tesseract.js](https://github.com/naptha/tesseract.js) — OCR.
-- TypeScript — frontend.
-- Canvas 2D API — renderização da waveform.
-- Rust — backend e processamento de áudio.
+*   Tauri — a cross-platform desktop application.
+*   FFmpeg — for media reproduction, detection, and processing.
+*   ExifTool — for reading and writing metadata.
+*   [Tesseract.js](https://github.com/naptha/tesseract.js) — OCR.
+*   TypeScript — frontend.
+*   Canvas 2D API — rendering of the waveform.
+*   Rust — for backend and audio processing.
 
-## Licença e atribuições
+## Licenses and Responsibilities
 
-O projeto utiliza a licença definida no arquivo `LICENSE`.
+The project uses the license defined in the file `LICENSE` .
 
-Os componentes de terceiros possuem suas próprias licenças. Consulte `ATTRIBUTION.md` para os créditos e textos completos das licenças.
+Third-party components have their own licenses. Please contact `ATTRIBUTION.md` for the complete terms and conditions of the licenses.
 
-Principais componentes:
+Main components:
 
-- FFmpeg — GPL.
-- ExifTool — Perl Artistic License.
-- Tesseract OCR — Apache 2.0.
+*   FFmpeg – GPL.
+*   ExifTool — Perl Artistic License.
+*   Tesseract OCR — Apache 2.0.

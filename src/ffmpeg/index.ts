@@ -598,26 +598,80 @@ export async function runSceneDetection() {
     alert('Abra um vídeo primeiro.');
     return;
   }
-  const range = await getDetectionRangeWithFallback('sceneSelectRange', 'sceneFromSec', 'sceneToSec');
+
+  const range = await getDetectionRangeWithFallback(
+    'sceneSelectRange',
+    'sceneFromSec',
+    'sceneToSec'
+  );
+
   if (range.duration <= 0) {
     alert('Intervalo inválido.');
     return;
   }
+
   const { start, end } = range;
 
-  const minChange = Number((document.getElementById('sceneMinChange') as HTMLInputElement)?.value ?? 0.40);
-  const includeLast = ((document.getElementById('sceneIncludeLastSegment') as HTMLInputElement)?.checked ?? true);
+  const minChange = Number(
+    (document.getElementById('sceneMinChange') as HTMLInputElement)?.value ?? 0.40
+  );
 
-  clearPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null);
-  appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, '🔍 Detectando mudanças de cena...');
-  appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, `⚙️ Sensibilidade: ${minChange}`);
+  const includeLast = (
+    (document.getElementById('sceneIncludeLastSegment') as HTMLInputElement)?.checked ?? true
+  );
+
+  const fastMode = (
+    (document.getElementById('sceneFastMode') as HTMLInputElement)?.checked ?? false
+  );
+
+  const parsedMinBlock = parseHHMMSSToSeconds(
+    (document.getElementById('sceneMinBlockDuration') as HTMLInputElement)?.value || ''
+  );
+
+  const minBlockDurationSec = Math.max(
+    0,
+    Number.isFinite(parsedMinBlock) ? parsedMinBlock : 0
+  );
+
+  const logEl = document.getElementById('sceneDetectLog') as HTMLDivElement | null;
+
+  clearPatternLog(logEl);
+  appendPatternLog(
+    logEl,
+    fastMode
+      ? '⚡ Detectando mudanças de cena (modo rápido)...'
+      : '🔍 Detectando mudanças de cena...'
+  );
+  appendPatternLog(logEl, `⚙️ Sensibilidade: ${minChange}`);
+
+  if (fastMode) {
+    appendPatternLog(
+      logEl,
+      'ℹ️ Modo rápido: comparando apenas keyframes (resultado aproximado, para revisão).'
+    );
+  }
+
+  if (minBlockDurationSec > 0) {
+    appendPatternLog(
+      logEl,
+      `⏳ Duração mínima do bloco: ${formatTimeMs(minBlockDurationSec)}`
+    );
+  }
 
   const startTime = performance.now();
 
+  // Tolerância pequena para evitar erro de arredondamento em blocos exatamente no limite.
+  const MIN_BLOCK_TOLERANCE_SEC = 0.01;
+  let acceptedCount = 0;
+
   try {
     setExecutionLocked(true);
-    showLoadingOverlay('⏳ Detectando mudanças de cena...');
-    
+    showLoadingOverlay(
+      fastMode
+        ? '⏳ Detectando mudanças de cena (modo rápido)...'
+        : '⏳ Detectando mudanças de cena...'
+    );
+
     const progressBar = document.getElementById('sceneDetectProgressBar');
     if (progressBar) progressBar.classList.add('indeterminate');
     const progressText = document.getElementById('sceneDetectProgressText');
@@ -625,35 +679,82 @@ export async function runSceneDetection() {
 
     const tag = pickDetectionTagId('scene');
     G.lastDetectionTags.scene = tag;
-    
+
     const segments = await detectSceneChanges({
       filePath: G.currentMediaOriginalPath,
       fromSec: start,
       toSec: end,
       minChange,
       includeLastSegment: includeLast,
+      fastMode,
       onSegment: (seg) => {
-        appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, `  → ${formatTimeMs(seg.start)} – ${formatTimeMs(seg.end)}`);
+        const blockDuration = seg.end - seg.start;
+
+        // Se a duração mínima estiver ativa, blocos menores não são marcados.
+        if (
+          minBlockDurationSec > 0 &&
+          blockDuration + MIN_BLOCK_TOLERANCE_SEC < minBlockDurationSec
+        ) {
+          return;
+        }
+
+        acceptedCount++;
+
+        appendPatternLog(
+          logEl,
+          `  → ${formatTimeMs(seg.start)} – ${formatTimeMs(seg.end)}`
+        );
+
         addSegmentFromDetection(seg.start, seg.end, tag);
       },
     });
 
     const endTime = performance.now();
     const elapsedSec = (endTime - startTime) / 1000;
+    const skippedShortBlocks = Math.max(0, segments.length - acceptedCount);
 
-    if (segments.length) {
-      appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, `✅ ${segments.length} segmento(s) detectado(s) e adicionado(s).`);
-      appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, `⏱️ Tempo total: ${elapsedSec.toFixed(1)} segundos para ${segments.length} referências.`);
+    if (acceptedCount > 0) {
+      appendPatternLog(
+        logEl,
+        `✅ ${acceptedCount} segmento(s) detectado(s) e adicionado(s).`
+      );
+
+      if (minBlockDurationSec > 0 && skippedShortBlocks > 0) {
+        appendPatternLog(
+          logEl,
+          `ℹ️ ${skippedShortBlocks} bloco(s) menores que ${formatTimeMs(minBlockDurationSec)} foram ignorados.`
+        );
+      }
+
+      appendPatternLog(
+        logEl,
+        `⏱️ Tempo total: ${elapsedSec.toFixed(1)} segundos para ${acceptedCount} referências.`
+      );
     } else {
-      appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, 'ℹ️ Nenhum segmento encontrado.');
-      appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, `⏱️ Tempo total: ${elapsedSec.toFixed(1)} segundos para 0 referências.`);
+      appendPatternLog(logEl, 'ℹ️ Nenhum segmento encontrado.');
+
+      if (minBlockDurationSec > 0 && segments.length > 0) {
+        appendPatternLog(
+          logEl,
+          `Todos os ${segments.length} bloco(s) encontrados eram menores que ${formatTimeMs(minBlockDurationSec)}.`
+        );
+      }
+
+      appendPatternLog(
+        logEl,
+        `⏱️ Tempo total: ${elapsedSec.toFixed(1)} segundos para 0 referências.`
+      );
     }
   } catch (err: unknown) {
-    appendPatternLog(document.getElementById('sceneDetectLog') as HTMLDivElement | null, `❌ ERRO: ${err instanceof Error ? err.message : String(err)}`);
+    appendPatternLog(
+      logEl,
+      `❌ ERRO: ${err instanceof Error ? err.message : String(err)}`
+    );
     console.error(err);
   } finally {
     hideLoadingOverlay();
     setExecutionLocked(false);
+
     const progressBar = document.getElementById('sceneDetectProgressBar');
     if (progressBar) progressBar.classList.remove('indeterminate');
     const progressText = document.getElementById('sceneDetectProgressText');

@@ -6,7 +6,7 @@ import { togglePlay, changeSpeedByStep, frameBack, frameNext, seekBySeconds, set
 import { markIn, markOut, backspaceSelectedSegment, removeSegment, moveSegmentSelection, toggleTagSegment, toggleMergeMode, mergeSelectedSegments, selectSegment, getOrderedSegments } from '../segments/index.js';
 import { loadVideo } from '../pipeline/load-video.js';
 import { exportSegments, copySegmentsToClipboard, importFromTxtFile } from '../io/index.js';
-import { addNewTag, editTagConfig, removeTag, saveTagConfig, closeTagConfigModal, fillDetectionTagOptions, fillAudioModelTagOptions } from '../tags/index.js';
+import { addNewTag, editTagConfig, removeTag, saveTagConfig, closeTagConfigModal, fillDetectionTagOptions, fillAudioModelTagOptions, startTagHotkeyCapture, isTagHotkeyCapturing } from '../tags/index.js';
 import { openAnnotateModal, closeAnnotateModal, saveAnnotation, openTimeEditModal, closeTimeEditModal, saveTimeEditModal, openSeekConfigModal, closeSeekConfigModal, saveSeekConfig, openRulerConfigModal, closeRulerConfigModal, saveRulerConfig, openPasteAnnotModal, closePasteAnnotModal, executePasteAnnotImport, openAudioModelsModal, closeAudioModelsModal, initDraggableModals, setAnnotateEditMode, navigateNoteHistory, activateModelsTab, updateTimeEditPrevTc } from '../ui/modals.js';
 import { showContextMenu, hideContextMenu, setTimeFromClientX, showTimelineTagContextMenu } from '../ui/context-menu.js';
 import { renderSegmentsList, renderTimelineBlocks, renderTagsList, updateZoomDisplay } from '../ui/renderers.js';
@@ -14,13 +14,14 @@ import { renderRuler, updatePlayheadPosition, updateRulerScrubPosition, updateRu
 import { runBlackDetection, runSilenceDetection, runSceneDetection } from '../ffmpeg/index.js';
 import { refreshModelsListUI, saveNewAudioModelFromDraft, applySelectedModelToCurrentVideo, deleteSelectedModel, loadSelectedModelIntoForm, pickAudioModelSourceFile, clearAudioModelDraftUI, getSelectedModel, updateModelInfoUI } from '../audio-models/index.js';
 import { STORAGE_KEYS, ZOOM_VERTICAL_MIN, ZOOM_VERTICAL_MAX, ZOOM_VERTICAL_STEP } from '../constants.js';
-import { startOcrCapture, captureOcrLearningRegion } from '../ui/ocr-capture.js';
-import { toggleQueueDrawer, addVideosToQueue, initQueue } from '../queue/index.js';
+import { startOcrCapture, captureOcrLearningRegion, runOcrShortcutForTag } from '../ui/ocr-capture.js';
+import { saveTagsToStorage } from '../tags/index.js';
 import { importAnnotationsFromText, importAnnotationsFromFile } from '../io/index.js';
-import { checkGlobalShortcut, resetShortcuts } from '../ui/shortcuts.js';
+import { checkGlobalShortcut, resetShortcuts, formatKey, normalizeHotkey } from '../ui/shortcuts.js';
 import { openShortcutsModal, closeShortcutsModal, setupShortcutsModal, isRebindingShortcuts } from '../ui/shortcuts-modal.js';
 import { undo, redo, clearHistory } from '../history.js';
 import { dispatch } from '../store.js';
+import { openDefaultFormatModal } from '../ui/export-menu.js';
 
 /* ─── invertByTag (local — evita dependência de segments/index.js) ─── */
 function invertByTag(tagPrefix: string, _logEl?: HTMLElement | null) {
@@ -102,7 +103,10 @@ export function setupEventListeners() {
   DOM.pasteAnnotClose?.addEventListener("click", closePasteAnnotModal);
   DOM.pasteAnnotCancelBtn?.addEventListener("click", closePasteAnnotModal);
   DOM.pasteAnnotImportBtn?.addEventListener("click", executePasteAnnotImport);
-  DOM.exportBtn.addEventListener("click", exportSegments);
+  // NOTA: o clique/dropdown/botão-direito do Exportar agora é tratado
+  // integralmente por setupExportMenu() em ui/export-menu.ts (chamado no
+  // main.ts). O listener antigo de click direto em DOM.exportBtn foi
+  // removido daqui para não duplicar a exportação.
   DOM.clearBtn.addEventListener("click", async () => {
     if (!await confirm("Tem certeza que deseja limpar todos os segmentos?")) return;
     G.state.segments = [];
@@ -312,6 +316,12 @@ export function setupEventListeners() {
     startOcrCapture();
   });
   DOM.annotateText?.addEventListener("pointerdown", () => { setAnnotateEditMode(true); });
+  DOM.annotateText?.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    if (e.shiftKey) return; // Shift+Enter = quebra de linha normal (comportamento padrão do textarea)
+    e.preventDefault();
+    saveAnnotation();
+  });
   DOM.annotateModal?.addEventListener("pointerdown", (e) => {
     const ta = DOM.annotateText;
     if (!ta) return;
@@ -378,7 +388,9 @@ export function setupEventListeners() {
   DOM.tagModalSave?.addEventListener("click", saveTagConfig);
   DOM.tagNameInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") saveTagConfig(); });
   DOM.tagHotkeyInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") saveTagConfig(); });
-
+ 
+  document.getElementById('tagHotkeyCaptureBtn')?.addEventListener('click', () => startTagHotkeyCapture());
+  
   DOM.seekModalClose?.addEventListener("click", closeSeekConfigModal);
   DOM.seekModalCancel?.addEventListener("click", closeSeekConfigModal);
   DOM.seekModalSave?.addEventListener("click", saveSeekConfig);
@@ -591,20 +603,26 @@ async function ocrCaptureForCurrentSegment() {
   const seg = G.state.segments.find((s) => s.id === segId);
   if (!seg) return;
 
+  const tagCfg = G.state.tags.find((t) => t.tag === seg.tag);
+  if (!tagCfg) return;
+
   // Congela o frame para a captura
   try { DOM.player.pause(); } catch {}
 
-  const ocr = await captureOcrLearningRegion();
-  if (!ocr || !ocr.text.trim()) return; // Esc ou seleção vazia = cancela
+  const ocrResult = await runOcrShortcutForTag(tagCfg, saveTagsToStorage);
+  if (!ocrResult) return; // Esc ou seleção vazia = cancelamento explícito, não faz nada
 
-  // Abre a caixa de anotações DO SEGMENTO SELECIONADO
+  // Abre a caixa de anotações DO SEGMENTO SELECIONADO — mesmo se o OCR
+  // rodou e não conseguiu ler nenhum texto, para a pessoa poder digitar
+  // manualmente ali mesmo, sem precisar acionar outro atalho.
   openAnnotateModal(seg);
 
-  // Coloca o texto do OCR na caixa (acrescenta se já existir texto)
+  // Coloca o texto do OCR na caixa, se houver (acrescenta se já existir texto)
+  const text = ocrResult.text;
   const ta = DOM.annotateText;
-  if (ta) {
+  if (ta && text) {
     const base = (seg.notes || '').trim();
-    ta.value = base ? `${base}\n${ocr.text.trim()}` : ocr.text.trim();
+    ta.value = base ? `${base}\n${text}` : text;
     G.noteHistoryDraft = ta.value;
     G.noteHistoryIndex = -1;
     const end = ta.value.length;
@@ -637,6 +655,7 @@ function handleMenuAction(action: string) {
     case 'toggleWaveform': toggleWaveformMode(); break;
     case 'pasteAnnot': openPasteAnnotModal(); break;
     case 'audioModels': openAudioModelsModal(); break;
+    case 'editDefaultExportFormat': openDefaultFormatModal(); break;
     case 'shortcuts': openShortcutsModal(); break;
     case 'openLogs': menuOpenLogsFolder(); break;
     case 'exportLogs': menuExportLogs(); break;
@@ -682,9 +701,8 @@ export function setupKeyboardShortcuts() {
     }
 
     // === PRIORIDADE 2: Se está rebindando, ignora tudo (exceto F1 acima) ===
-    if (isRebindingShortcuts()) {
-      return;
-    }
+    if (isRebindingShortcuts()) { return;}
+    if (isTagHotkeyCapturing()) return;
 
     // === PRIORIDADE 3: Verificar atalhos globais customizáveis ANTES de tudo ===
     // Isso permite que o usuário sobrescreva comportamentos padrão
@@ -721,6 +739,7 @@ export function setupKeyboardShortcuts() {
         case 'toggleWaveform': toggleWaveformMode(); return;
         case 'exportSegments': exportSegments(); return;
         case 'copySegments': copySegmentsToClipboard(); return;
+        case 'editDefaultExportFormat': openDefaultFormatModal(); return;
         case 'ocrCapture': ocrCaptureForCurrentSegment(); return;
         case 'undo': performUndo(); return;
         case 'redo': performRedo(); return;
@@ -945,10 +964,6 @@ export async function setupTauriFileDrop() {
   });
 }
 
-export function setupQueue() {
-  initQueue();
-}
-
 export function setupRulerScrub() {
   const ruler = document.querySelector(".timeline-ruler") as HTMLDivElement | null;
   if (!ruler) return;
@@ -1072,6 +1087,15 @@ export function setupPatternDetectUI() {
   setupHHMMSSMask('sceneFromSec');
   setupHHMMSSMask('sceneToSec');
 
+  // Duração mínima do bloco: formata ao sair do campo
+  const sceneMinBlockDuration = document.getElementById('sceneMinBlockDuration') as HTMLInputElement | null;
+  if (sceneMinBlockDuration) {
+    sceneMinBlockDuration.addEventListener('blur', () => {
+      const sec = parseHHMMSSToSeconds(sceneMinBlockDuration.value);
+      sceneMinBlockDuration.value = sec > 0 ? formatTimeMs(sec) : '';
+    });
+  }
+
   document.querySelectorAll('.time-now-btn').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       const targetId = (e.currentTarget as HTMLElement).dataset.target;
@@ -1092,6 +1116,36 @@ export function setupPatternDetectUI() {
     await runSilenceDetection();
   });
 
+  // ── MODO RÁPIDO: ajusta sensibilidade padrão ────────────────
+  const sceneFastModeEl = document.getElementById('sceneFastMode') as HTMLInputElement | null;
+  const sceneMinChangeEl = document.getElementById('sceneMinChange') as HTMLInputElement | null;
+  
+  if (sceneFastModeEl && sceneMinChangeEl) {
+    // Só ajusta automaticamente se o usuário ainda não tiver mexido
+    // manualmente no campo de sensibilidade desde o último toggle.
+    let userEditedManually = false;
+  
+    sceneMinChangeEl.addEventListener('input', () => {
+      userEditedManually = true;
+    });
+  
+    sceneFastModeEl.addEventListener('change', () => {
+      if (sceneFastModeEl.checked) {
+        // Modo rápido ligado → sugere 0.60 (só se o usuário não editou)
+        if (!userEditedManually || sceneMinChangeEl.value === '0.30' || sceneMinChangeEl.value === '0.3') {
+          sceneMinChangeEl.value = '0.60';
+        }
+        userEditedManually = false;
+      } else {
+        // Modo rápido desligado → volta para 0.30 (só se o usuário não editou)
+        if (!userEditedManually || sceneMinChangeEl.value === '0.60' || sceneMinChangeEl.value === '0.6') {
+          sceneMinChangeEl.value = '0.30';
+        }
+        userEditedManually = false;
+      }
+    });
+  }
+
   DOM.sceneDetectRunBtn?.addEventListener('click', async () => {
     await runSceneDetection();
   });
@@ -1099,15 +1153,15 @@ export function setupPatternDetectUI() {
   DOM.invertDetectedMarksBtn?.addEventListener('click', () => {
     invertByTag(G.lastDetectionTags.black || DOM.blackDetectTagSelect?.value || 'BLOCO', DOM.blackDetectLog);
   });
-  
+
   DOM.invertDetectedMarksBtnSilence?.addEventListener('click', () => {
     invertByTag(G.lastDetectionTags.silence || DOM.silenceDetectTagSelect?.value || 'BLOCO', DOM.silenceDetectLog);
   });
-  
+
   DOM.invertDetectedMarksBtnScene?.addEventListener('click', () => {
     invertByTag(G.lastDetectionTags.scene || DOM.sceneDetectTagSelect?.value || 'BLOCO', DOM.sceneDetectLog);
   });
-  
+
   DOM.invertDetectedMarksBtnAudio?.addEventListener('click', () => {
     invertByTag(G.lastDetectionTags.audio || 'BLOCO', DOM.audioModelLog);
   });
@@ -1119,9 +1173,6 @@ export function setupPatternDetectUI() {
 
 export function setupAudioModelsUI() {
   if (!DOM.modelsBtn || !DOM.audioModelsModal) return;
-
-  DOM.queueToggleBtn?.addEventListener('click', toggleQueueDrawer);
-  DOM.queueAddBtn?.addEventListener('click', addVideosToQueue);
 
   DOM.modelsBtn.addEventListener('click', async () => {
     if (!DOM.audioModelsModal) return;
@@ -1183,8 +1234,11 @@ export function setupHHMMSSMask(inputId: string) {
 }
 
 export function matchHotkey(e: KeyboardEvent, hotkey: string) {
-  const h = hotkey.trim();
-  return !!h && (e.code === h || e.key === h);
+  const h = normalizeHotkey(hotkey);
+  if (!h) return false;
+  const pressed = formatKey(e);
+  if (!pressed) return false;
+  return normalizeHotkey(pressed) === h;
 }
 
 /* ═══════════════════════════════════════════════════════════

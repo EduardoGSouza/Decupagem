@@ -27,6 +27,7 @@ export type TagConfig = {
   ocrAuto?: boolean;
   ocrManual?: boolean; 
   ocrRegion?: OcrRegion | null;
+  isExcludeTag?: boolean; // true = tag especial "Excluir" usada na exportação EDL/FCPXML
 };
 
 export type State = {
@@ -111,36 +112,6 @@ export type LogHandle = { update(pct: number): void; done(extra?: string): void 
 export type DetectedSegment = {
   inMs: number;
   outMs: number;
-};
-
-/* ═══════════════════════════════════════════════════════════
-   TIPOS PARA FILA DE TRANSCODIFICAÇÃO
-   ═══════════════════════════════════════════════════════════ */
-
-export type TranscodeQuality = '120p' | '240p' | '360p' | '480p' | '720p' | '1080p' | 'original';
-
-export type QueueStatus = 'pending' | 'processing' | 'remuxing' | 'reencoding' | 'ready' | 'error';
-
-export type QueueItem = {
-  id: string;
-  originalPath: string;
-  fileName: string;
-  status: QueueStatus;
-  progress: number;
-  proxyPath: string | null;
-  error: string | null;
-  probe: ProbeInfo | null;
-  duration: number;
-  quality: TranscodeQuality;
-  hardwareUsed: string | null;
-  processHandle: | null;
-};
-
-export type HardwareConfig = {
-  decoder: string;
-  encoder: string;
-  hwaccel: string;
-  name: string;
 };
 
 /* ═══════════════════════════════════════════════════════════

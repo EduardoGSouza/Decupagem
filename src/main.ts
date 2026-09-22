@@ -8,10 +8,10 @@ import { setVolume, syncExecutionLock, syncDropHintUI } from './player/index.js'
 import { loadTagsFromStorage, getStoredNextTagId } from './tags/index.js';
 import { initDraggableModals, loadSeekPrefs, loadRulerPrefs, loadVolumePref, loadPlaybackRatePref } from './ui/modals.js';
 import { setupTagOcrRedefine, setupOcrCheckboxExclusivity } from './tags/index.js';
-import { setupQueue } from './events/index.js';
 import { doesPlayerSupportHevcPlayback, doesPlayerSupportHevcPlaybackSync } from './utils/common.js';
 import { setupPlayerErrorFallback } from './player/index.js';
 import { syncMenuShortcutHints } from './ui/shortcuts.js';
+import { setupExportMenu } from './ui/export-menu.js';
 
 // ═══════════════════════════════════════════════════════════
 // LOGGING FRONTEND → RUST (adicionar no início do main.ts)
@@ -228,7 +228,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupOcrCheckboxExclusivity();
   setupEventListeners();
   syncMenuShortcutHints();
-  setupQueue();
+  setupExportMenu();
   setupDragDrop();
   setupTauriFileDrop();
   setupRulerScrub();

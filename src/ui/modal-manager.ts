@@ -18,6 +18,7 @@ export const LAZY_MODAL_IDS = [
   'timeEditModal',
   'audioModelsModal',
   'unsupportedFormatModal',
+  'xmlExportConfirmModal',
 ] as const;
 
 /** Container onde todos os modais lazy são injetados */
@@ -77,7 +78,7 @@ const templates: Record<string, () => string> = {
       </div>
     </div>`,
 
-  tagConfigModal: () => `
+    tagConfigModal: () => `
     <div id="tagConfigModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="tagModalTitle">
       <div class="modal-content">
         <span id="tagModalClose" class="modal-close" role="button" tabindex="0" aria-label="Fechar" title="Fechar">×</span>
@@ -88,7 +89,10 @@ const templates: Record<string, () => string> = {
         </div>
         <div class="form-group">
           <label for="tagHotkeyInput">Atalho:</label>
-          <input type="text" id="tagHotkeyInput" placeholder="Ex: F6, F7, KeyQ" aria-label="Hotkey" />
+          <div class="hotkey-capture-row">
+            <input type="text" id="tagHotkeyInput" readonly placeholder="Clique em Capturar e pressione a tecla" aria-label="Hotkey" />
+            <button id="tagHotkeyCaptureBtn" class="modal-btn-secondary" type="button">Capturar</button>
+          </div>
         </div>
         <div class="form-group">
           <label for="tagTypeSelect">Tipo de TAG:</label>
@@ -546,12 +550,30 @@ const templates: Record<string, () => string> = {
                 <label for="sceneMinChange">Sensibilidade (0–1)</label>
                 <input id="sceneMinChange" type="number" min="0" max="1" step="0.01" value="0.30" />
               </div>
+              
+              <div class="form-group">
+                <label for="sceneMinBlockDuration">Duração mínima do bloco</label>
+                <input id="sceneMinBlockDuration" type="text" placeholder="00:05:30.000" maxlength="12" />
+                <small class="field-hint">
+                  Só marca blocos com duração igual ou maior. Vazio = marca todos.
+                </small>
+              </div>
+              
               <div class="form-group checkbox-right-group">
                 <label class="checkbox-right-label">
                   <span>Incluir segmento final até o fim do intervalo</span>
                   <input type="checkbox" id="sceneIncludeLastSegment" class="checkbox-right" />
                 </label>
               </div>
+
+              <div class="form-group checkbox-right-group">
+                <label class="checkbox-right-label" title="Compara apenas keyframes: muito mais rápido, porém aproximado. Ideal para revisão manual.">
+                  <span>Modo rápido (revisão manual)</span>
+                  <input type="checkbox" id="sceneFastMode" class="checkbox-right" />
+                </label>
+                <small class="field-hint block">Analisa só keyframes. Mais rápido, porém aproximado.</small>
+              </div>
+
               <div class="modal-buttons detection-actions">
                 <button id="sceneDetectRunBtn" class="modal-btn-primary" type="button">Detectar</button>
                 <button id="invertDetectedMarksBtnScene" class="modal-btn-secondary" type="button">Inverter</button>
@@ -645,7 +667,30 @@ const templates: Record<string, () => string> = {
     </div>
   </div>`,
 
+  xmlExportConfirmModal: () => `
+<div id="xmlExportConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="xmlExportConfirmTitle">
+  <div class="modal-content">
+    <span id="xmlExportConfirmClose" class="modal-close" role="button" tabindex="0" aria-label="Fechar" title="Fechar">×</span>
+    <h2 id="xmlExportConfirmTitle">EXPORTAR XML</h2>
+    <p class="xml-export-confirm-hint">Como deseja tratar os trechos marcados para remoção?</p>
+    <div class="xml-export-confirm-options">
+      <button id="xmlExportGapBtn" class="xml-export-option-btn" type="button">
+        <span class="xml-export-option-title">Com espaçamento</span>
+        <span class="xml-export-option-desc">Mantém cada trecho na posição original. Onde havia "remover" fica um espaço vazio na timeline (não unifica).</span>
+      </button>
+      <button id="xmlExportRippleBtn" class="xml-export-option-btn" type="button">
+        <span class="xml-export-option-title">Remover e juntar</span>
+        <span class="xml-export-option-desc">Corta os trechos "remover" e aproxima os restantes, fechando os espaços (unifica).</span>
+      </button>
+    </div>
+    <div class="modal-buttons">
+      <button id="xmlExportCancelBtn" class="modal-btn-secondary" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>`,
+
 };
+
 
 /* ── Re-hidratação de refs ───────────────────────────────── */
 

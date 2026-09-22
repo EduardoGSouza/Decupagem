@@ -1,4 +1,5 @@
 import { DOM } from '../dom/refs.js';
+import { G } from '../globals.js';
 import type { TagConfig, OcrRegion } from '../types.js';
 
 export interface OcrAutoResult {
@@ -73,6 +74,23 @@ function autoContrast(data: Uint8ClampedArray): Uint8ClampedArray {
 /* =============================================================
    PÓS-PROCESSAMENTO: preserva acentos
    ============================================================= */
+// Mapa de símbolos/caracteres que o Tesseract costuma confundir com dígitos
+// quando o token é puramente numérico (sem nenhuma letra do alfabeto).
+// Chave: caractere "ruído" capturado. Valor: dígito real correspondente.
+const SYMBOL_TO_DIGIT: Record<string, string> = {
+  '/': '7',
+  '\\': '1',
+  ']': '1',
+  '[': '1',
+  '|': '1',
+  '!': '1',
+  '¡': '1',
+  ')': '1',
+  '(': '1',
+  '}': '1',
+  '{': '1',
+};
+
 function postProcessOcr(raw: string): string {
   let text = raw.replace(/\n{3,}/g, '\n\n').trim();
 
@@ -81,6 +99,17 @@ function postProcessOcr(raw: string): string {
     if (!w.trim()) return w;
     const digits = (w.match(/\d/g) || []).length;
     const letters = (w.match(/[a-zA-Zçáéíóúãõâêôàü]/gi) || []).length;
+
+    // Token sem NENHUMA letra alfabética: tratamos como puramente numérico.
+    // Qualquer caractere que não seja dígito (nem separador decimal/milhar
+    // já esperado) é ruído de OCR e deve virar o dígito mais parecido.
+    if (digits > 0 && letters === 0) {
+      return w.replace(/./g, (ch) => {
+        if (/\d/.test(ch)) return ch;
+        if (ch === ',' || ch === '.' || ch === '-') return ch; // separadores válidos
+        return SYMBOL_TO_DIGIT[ch] ?? ch;
+      });
+    }
 
     if (digits > 0 && letters <= 2) {
       return w
@@ -102,10 +131,12 @@ function postProcessOcr(raw: string): string {
 /* =============================================================
    OCR PRINCIPAL: português como padrão (API v5)
    ============================================================= */
-async function runOcrOnCanvas(canvas: HTMLCanvasElement): Promise<string> {
+
+/** Redimensiona, aplica padding e inverte (se necessário) a imagem de origem. */
+function prepareBaseCanvas(canvas: HTMLCanvasElement): { tempCanvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
   const srcWidth = canvas.width;
   const srcHeight = canvas.height;
-  if (srcWidth === 0 || srcHeight === 0) return '';
+  if (srcWidth === 0 || srcHeight === 0) return null;
 
   // Aumentamos a altura mínima para preservar detalhes finos (acentos, cedilha)
   const MIN_HEIGHT = 400;
@@ -128,16 +159,16 @@ async function runOcrOnCanvas(canvas: HTMLCanvasElement): Promise<string> {
   const wasInverted = detectAndInvertIfDark(ctx, finalW, finalH);
   if (wasInverted) console.log('[OCR] Imagem invertida (dark mode)');
 
-  // REMOVIDO: unsharpMask agressivo destrói detalhes tipográficos finos
-  // (acentos, til, cedilha). Se precisar de sharpening, use ctx.filter suave.
-  // ctx.filter = 'contrast(120%)';
-  // ctx.drawImage(tempCanvas, 0, 0);
-  // ctx.filter = 'none';
+  return { tempCanvas, ctx };
+}
 
-  const imgData = ctx.getImageData(0, 0, finalW, finalH);
+/** Aplica contraste linear (autoContrast) sobre o canvas já preparado. */
+function applyAutoContrast(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  const imgData = ctx.getImageData(0, 0, width, height);
   const gray = toGrayscale(imgData);
   const contrasted = autoContrast(gray);
-  const outData = new ImageData(finalW, finalH);
+
+  const outData = new ImageData(width, height);
   for (let i = 0; i < contrasted.length; i++) {
     const v = contrasted[i];
     outData.data[i * 4] = v;
@@ -146,33 +177,45 @@ async function runOcrOnCanvas(canvas: HTMLCanvasElement): Promise<string> {
     outData.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(outData, 0, 0);
+}
+
+async function recognizeWithTesseract(canvas: HTMLCanvasElement): Promise<string> {
+  const { createWorker } = await import('tesseract.js');
+
+  // API v5: createWorker já carrega e inicializa tudo automaticamente.
+  // langPath aponta para o diretório local (sem barra no final).
+  // legacyCore + legacyLang habilitam o modelo Legacy que reconhece melhor
+  // caracteres especiais do português (ç, ã, õ, ê, etc.).
+  const worker = await createWorker('por', 1, {
+    langPath: `${window.location.origin}/tesseract`,
+    gzip: false,              // true se o arquivo for .traineddata.gz
+    legacyCore: true,         // necessário para suporte ao modelo Legacy
+    legacyLang: true,         // necessário para suporte ao modelo Legacy
+    logger: (m: { status: string; progress: number }) => {
+      if (m.status === 'recognizing text') {
+        console.log(`[OCR] ${(m.progress * 100).toFixed(1)}%`);
+      }
+    },
+    errorHandler: (e: Error | string) => console.error('[OCR Worker]', e),
+  });
+
+  console.log('[OCR] Reconhecendo...');
+  const result = await worker.recognize(canvas);
+  console.log('[OCR] Texto:', result.data.text.substring(0, 100));
+
+  await worker.terminate();
+  return result.data.text;
+}
+
+async function runOcrOnCanvas(canvas: HTMLCanvasElement): Promise<string> {
+  const base = prepareBaseCanvas(canvas);
+  if (!base) return '';
+  const { tempCanvas, ctx } = base;
 
   try {
-    const { createWorker } = await import('tesseract.js');
-
-    // API v5: createWorker já carrega e inicializa tudo automaticamente.
-    // langPath aponta para o diretório local (sem barra no final).
-    // legacyCore + legacyLang habilitam o modelo Legacy que reconhece melhor
-    // caracteres especiais do português (ç, ã, õ, ê, etc.).
-    const worker = await createWorker('por', 1, {
-      langPath: `${window.location.origin}/tesseract`,
-      gzip: false,              // true se o arquivo for .traineddata.gz
-      legacyCore: true,         // necessário para suporte ao modelo Legacy
-      legacyLang: true,         // necessário para suporte ao modelo Legacy
-      logger: (m: { status: string; progress: number }) => {
-        if (m.status === 'recognizing text') {
-          console.log(`[OCR] ${(m.progress * 100).toFixed(1)}%`);
-        }
-      },
-      errorHandler: (e: Error | string) => console.error('[OCR Worker]', e),
-    });
-
-    console.log('[OCR] Reconhecendo...');
-    const result = await worker.recognize(tempCanvas);
-    console.log('[OCR] Texto:', result.data.text.substring(0, 100));
-
-    await worker.terminate();
-    return postProcessOcr(result.data.text);
+    applyAutoContrast(ctx, tempCanvas.width, tempCanvas.height);
+    const rawText = await recognizeWithTesseract(tempCanvas);
+    return postProcessOcr(rawText);
   } catch (err: unknown) {
     console.error('[OCR] ERRO:', err);
     alert('OCR falhou: ' + (err instanceof Error ? err.message : String(err)));
@@ -421,4 +464,119 @@ export async function startOcrCapture() {
   ta.focus();
   const end = ta.value.length;
   ta.setSelectionRange(end, end);
+}
+
+/* =============================================================
+   ATALHO Ctrl+Shift+O — OCR DIRETO NO SEGMENTO SELECIONADO
+   Pergunta manual/automático na primeira vez para cada tag, e
+   reaproveita a resposta (e a região salva em TagConfig.ocrRegion)
+   nas próximas vezes, até que um novo vídeo seja aberto.
+   ============================================================= */
+
+/** Pergunta ao usuário se o OCR desta tag deve ser manual ou automático. */
+function askOcrShortcutMode(): Promise<'manual' | 'auto'> {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('modalOcrMode');
+    const optionsContainer = document.getElementById('ocrModeOptions');
+    const btnConfirmar = document.getElementById('btnConfirmarOcrMode');
+    if (!modal || !optionsContainer || !btnConfirmar) {
+      resolve('manual'); // fallback defensivo caso o modal não exista no HTML
+      return;
+    }
+
+    // Reseta seleção visual para o padrão (manual) toda vez que abre
+    let currentMode: 'manual' | 'auto' = 'manual';
+    optionsContainer.querySelectorAll<HTMLButtonElement>('.ocr-mode-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.mode === 'manual');
+    });
+
+    const handleOptionClick = (e: Event) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.ocr-mode-btn');
+      if (!btn) return;
+      currentMode = (btn.dataset.mode === 'auto' ? 'auto' : 'manual');
+      optionsContainer.querySelectorAll('.ocr-mode-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    modal.classList.add('show');
+    optionsContainer.addEventListener('click', handleOptionClick);
+
+    const handleConfirm = () => {
+      modal.classList.remove('show');
+      optionsContainer.removeEventListener('click', handleOptionClick);
+      btnConfirmar.removeEventListener('click', handleConfirm);
+      resolve(currentMode);
+    };
+
+    btnConfirmar.addEventListener('click', handleConfirm);
+  });
+}
+
+/**
+ * Resultado do atalho de OCR por tag:
+ * - null: usuário cancelou explicitamente (Esc ou seleção vazia/pequena
+ *   demais) — nenhuma tentativa de OCR chegou a rodar.
+ * - { text: '', ran: true }: o OCR rodou normalmente, mas não conseguiu
+ *   ler nenhum texto na área selecionada.
+ * - { text: '...', ran: true }: OCR rodou e leu texto com sucesso.
+ */
+export interface OcrShortcutResult {
+  text: string;
+  ran: boolean;
+}
+
+/**
+ * Executa o fluxo de OCR do atalho Ctrl+Shift+O para uma tag específica.
+ * - Primeira vez para esta tag (nesta sessão de vídeo): pergunta manual/auto.
+ * - Manual: sempre abre seleção de área com o mouse.
+ * - Automático: usa a região salva em TagConfig.ocrRegion; se ainda não
+ *   houver região salva, pede para desenhar uma vez e memoriza para as
+ *   próximas capturas desta tag.
+ * Retorna null se o usuário cancelou a seleção (Esc ou área muito pequena);
+ * retorna um objeto com o texto (possivelmente vazio) se o OCR chegou a rodar.
+ */
+export async function runOcrShortcutForTag(
+  tagCfg: TagConfig,
+  saveTagsToStorage: (tags: TagConfig[]) => void
+): Promise<OcrShortcutResult | null> {
+  let mode = G.ocrShortcutModeByTag[tagCfg.tag];
+
+  if (!mode) {
+    mode = await askOcrShortcutMode();
+    G.ocrShortcutModeByTag[tagCfg.tag] = mode;
+  }
+
+  if (mode === 'auto') {
+    if (tagCfg.ocrRegion) {
+      const result = await runOcrFromSavedRegion({ ...tagCfg, ocrAuto: true });
+      // runOcrFromSavedRegion só retorna null em caso de erro interno (try/catch),
+      // não por cancelamento do usuário — então aqui sempre consideramos "rodou".
+      return { text: result?.text?.trim() ?? '', ran: true };
+    }
+
+    // Automático mas ainda sem região salva: pede para desenhar uma vez
+    const result = await captureOcrLearningRegion();
+    if (!result) return null; // cancelamento explícito (Esc ou seleção vazia)
+
+    if (result.region) {
+      tagCfg.ocrRegion = result.region;
+      saveTagsToStorage(G.state.tags);
+    }
+
+    return { text: result.text?.trim() ?? '', ran: true };
+  }
+
+  // Modo manual: sempre desenha a área
+  const result = await captureOcrLearningRegion();
+  if (!result) return null; // cancelamento explícito (Esc ou seleção vazia)
+  return { text: result.text?.trim() ?? '', ran: true };
+}
+
+/**
+ * Reseta as escolhas de modo (manual/auto) do atalho de OCR para todas as
+ * tags. Deve ser chamado sempre que um novo vídeo é aberto (junto com o
+ * reset de TagConfig.ocrRegion que já acontece em resetAfterLoad).
+ */
+export function resetOcrShortcutModes() {
+  G.ocrShortcutModeByTag = {};
 }

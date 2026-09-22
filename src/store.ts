@@ -13,6 +13,7 @@ export type StoreAction =
   | { type: 'segments/merge'; payload: { ids: string[] } }
   | { type: 'segments/toggleMerge' }
   | { type: 'segments/batchSelect'; payload: { id: string; toggle?: boolean; clear?: boolean } }
+  | { type: 'segments/batchSelectRange'; payload: { ids: string[] } }
   | { type: 'segments/batchSelectClear' }
   | { type: 'tags/toggle'; payload: { tag: string } }
   | { type: 'tags/add'; payload: { tag: string; name: string; hotkey: string; type: 'toggle' | 'single'; enabled?: boolean; fixed?: boolean } }
@@ -229,6 +230,18 @@ export function dispatch(action: StoreAction) {
           G.state.selectedForBatch.add(id);
         }
       } else {
+        G.state.selectedForBatch.add(id);
+      }
+      changed = true;
+      emit('segments/batchSelection');
+      emit('segments');
+      break;
+    }
+    case 'segments/batchSelectRange': {
+      // Adiciona todos os ids do intervalo à seleção existente (não substitui,
+      // não faz toggle — igual ao comportamento padrão de Shift+clique em
+      // listas do Windows Explorer/Excel: sempre soma o range à seleção atual).
+      for (const id of action.payload.ids) {
         G.state.selectedForBatch.add(id);
       }
       changed = true;

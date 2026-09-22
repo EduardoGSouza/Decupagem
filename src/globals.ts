@@ -66,17 +66,15 @@ export const G = {
     scene: null as string | null,
     audio: null as string | null,
   },
-  queue: {
-    items: [] as import('./types.js').QueueItem[],
-    isOpen: false,
-    currentProcessingId: null as string | null,
-  },
   hevcPlaybackSupported: false as boolean,
   benchmarkCache: null as { inputPath: string; bestResult: import('./ffmpeg/benchmark.js').BenchmarkResult } | null,
-  transcodeQueue: {
-    items: [] as import('./types.js').QueueItem[],
-    isOpen: false,
-    currentProcessingId: null as string | null,
-    autoLoadOnComplete: true,
-  },
+  /**
+   * Modo escolhido (manual/auto) para o atalho Ctrl+Shift+O, por tag.
+   * Diferente de TagConfig.ocrAuto/ocrManual (que controla OCR automático
+   * ao ABRIR/FECHAR o segmento pela tecla de atalho da tag). Este mapa é
+   * exclusivo do fluxo do atalho de OCR direto no segmento selecionado.
+   * A região em si é reaproveitada de TagConfig.ocrRegion (já existente).
+   * Resetado sempre que um novo vídeo é aberto (ver resetAfterLoad).
+   */
+  ocrShortcutModeByTag: {} as Record<string, 'manual' | 'auto'>,
 };

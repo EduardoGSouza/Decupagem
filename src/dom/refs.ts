@@ -11,7 +11,7 @@ export interface DomRefs {
   speedBadge: HTMLDivElement;
   segmentsList: HTMLDivElement;
   segmentCount: HTMLSpanElement;
-  exportBtn: HTMLButtonElement;
+  exportBtn: HTMLDivElement;
   clearBtn: HTMLButtonElement;
   copyBtn: HTMLButtonElement;
   tagsList: HTMLDivElement;
@@ -127,9 +127,11 @@ export interface DomRefs {
   silenceDetectRunBtn: HTMLButtonElement | null;
   silenceDetectLog: HTMLDivElement | null;
   sceneMinChange: HTMLInputElement | null;
+  sceneMinBlockDuration: HTMLInputElement | null;
   sceneDetectRunBtn: HTMLButtonElement | null;
   sceneDetectLog: HTMLDivElement | null;
   sceneIncludeLastSegment: HTMLInputElement | null;
+  sceneFastMode: HTMLInputElement | null;
   blackDetectCloseBtn: HTMLButtonElement | null;
   silenceDetectCloseBtn: HTMLButtonElement | null;
   sceneDetectCloseBtn: HTMLButtonElement | null;
@@ -144,29 +146,12 @@ export interface DomRefs {
   waveformCanvas: HTMLCanvasElement | null;
   customLoadingOverlay: HTMLDivElement | null;
   waveformLoadingOverlay: HTMLDivElement | null;
-  queueDrawer: HTMLDivElement | null;
-  queueList: HTMLDivElement | null;
-  queueToggleBtn: HTMLButtonElement | null;
-  queueAddBtn: HTMLButtonElement | null;
-  queueBadge: HTMLSpanElement | null;
-  encodeChoiceModal: HTMLDivElement | null;
-  encodeChoiceClose: HTMLSpanElement | null;
-  encodeChoiceCancelBtn: HTMLButtonElement | null;
-  encodeChoiceDummyBtn: HTMLButtonElement | null;
-  encodeChoiceReencodeBtn: HTMLButtonElement | null;
-  encodeQualitySelect: HTMLSelectElement | null;
-  encodeEstimateText: HTMLDivElement | null;
-  encodeProgressModal: HTMLDivElement | null;
-  encodeProgressBar: HTMLDivElement | null;
-  encodeProgressText: HTMLSpanElement | null;
-  encodeCancelBtn: HTMLButtonElement | null;
   shortcutsModal: HTMLDivElement | null;
   shortcutsModalClose: HTMLSpanElement | null;
   shortcutsModalCancel: HTMLButtonElement | null;
 }
 
 export let DOM: DomRefs;
-
 export let mainContainer: HTMLDivElement | null;
 export let waveformTagsPanel: HTMLDivElement | null;
 export let tagsListWaveform: HTMLDivElement | null;
@@ -187,7 +172,7 @@ export function initDOM() {
     speedBadge: $<HTMLDivElement>("speedBadge"),
     segmentsList: $<HTMLDivElement>("segmentsList"),
     segmentCount: $<HTMLSpanElement>("segmentCount"),
-    exportBtn: $<HTMLButtonElement>("exportBtn"),
+    exportBtn: $<HTMLDivElement>("exportBtn"),
     clearBtn: $<HTMLButtonElement>("clearBtn"),
     copyBtn: $<HTMLButtonElement>("copyBtn"),
     tagsList: $<HTMLDivElement>("tagsList"),
@@ -303,9 +288,11 @@ export function initDOM() {
     silenceDetectRunBtn: document.getElementById('silenceDetectRunBtn') as HTMLButtonElement | null,
     silenceDetectLog: document.getElementById('silenceDetectLog') as HTMLDivElement | null,
     sceneMinChange: document.getElementById('sceneMinChange') as HTMLInputElement | null,
+    sceneMinBlockDuration: document.getElementById('sceneMinBlockDuration') as HTMLInputElement | null,
     sceneDetectRunBtn: document.getElementById('sceneDetectRunBtn') as HTMLButtonElement | null,
     sceneDetectLog: document.getElementById('sceneDetectLog') as HTMLDivElement | null,
     sceneIncludeLastSegment: document.getElementById('sceneIncludeLastSegment') as HTMLInputElement | null,
+    sceneFastMode: document.getElementById("sceneFastMode") as HTMLInputElement | null,
     blackDetectCloseBtn: document.getElementById('blackDetectCloseBtn') as HTMLButtonElement | null,
     silenceDetectCloseBtn: document.getElementById('silenceDetectCloseBtn') as HTMLButtonElement | null,
     sceneDetectCloseBtn: document.getElementById('sceneDetectCloseBtn') as HTMLButtonElement | null,
@@ -320,22 +307,6 @@ export function initDOM() {
     waveformCanvas: document.getElementById('waveformCanvas') as HTMLCanvasElement | null,
     customLoadingOverlay: document.getElementById("customLoadingOverlay") as HTMLDivElement | null,
     waveformLoadingOverlay: document.getElementById("waveformLoadingOverlay") as HTMLDivElement | null,
-    queueDrawer: document.getElementById('queueDrawer') as HTMLDivElement | null,
-    queueList: document.getElementById('queueList') as HTMLDivElement | null,
-    queueToggleBtn: document.getElementById('queueToggleBtn') as HTMLButtonElement | null,
-    queueAddBtn: document.getElementById('queueAddBtn') as HTMLButtonElement | null,
-    queueBadge: document.getElementById('queueBadge') as HTMLSpanElement | null,
-    encodeChoiceModal: document.getElementById("encodeChoiceModal") as HTMLDivElement | null,
-    encodeChoiceClose: document.getElementById("encodeChoiceClose") as HTMLSpanElement | null,
-    encodeChoiceCancelBtn: document.getElementById("encodeChoiceCancelBtn") as HTMLButtonElement | null,
-    encodeChoiceDummyBtn: document.getElementById("encodeChoiceDummyBtn") as HTMLButtonElement | null,
-    encodeChoiceReencodeBtn: document.getElementById("encodeChoiceReencodeBtn") as HTMLButtonElement | null,
-    encodeQualitySelect: document.getElementById("encodeQualitySelect") as HTMLSelectElement | null,
-    encodeEstimateText: document.getElementById("encodeEstimateText") as HTMLDivElement | null,
-    encodeProgressModal: document.getElementById("encodeProgressModal") as HTMLDivElement | null,
-    encodeProgressBar: document.getElementById("encodeProgressBar") as HTMLDivElement | null,
-    encodeProgressText: document.getElementById("encodeProgressText") as HTMLSpanElement | null,
-    encodeCancelBtn: document.getElementById("encodeCancelBtn") as HTMLButtonElement | null,
     shortcutsModal: document.getElementById("shortcutsModal") as HTMLDivElement | null,
     shortcutsModalClose: document.getElementById("shortcutsModalClose") as HTMLSpanElement | null,
     shortcutsModalCancel: document.getElementById("shortcutsModalCancel") as HTMLButtonElement | null,
