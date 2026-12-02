@@ -157,6 +157,21 @@ async function installExifTool() {
 }
 
 async function main() {
+  if (process.platform === 'darwin') {
+    // No macOS os binários são preparados por scripts/setup-binaries-mac.sh
+    const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
+    const triple = `${arch}-apple-darwin`;
+    const need = ['ffmpeg', 'ffprobe', 'exiftool'].map(n => path.join(BIN_DIR, `${n}-${triple}`));
+    const missing = need.filter(f => !fs.existsSync(f));
+    if (missing.length) {
+      console.error('[binaries] ❌ Faltando no macOS:', missing.join(', '));
+      console.error('[binaries] Rode: bash scripts/setup-binaries-mac.sh');
+      process.exit(1);
+    }
+    console.log('[binaries] ✅ Binários do macOS presentes.');
+    return;
+  }
+
   console.log('[binaries] ========================================');
   console.log('[binaries]   Download dos binários do Decupagem');
   console.log('[binaries] ========================================');

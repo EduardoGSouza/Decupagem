@@ -32,3 +32,5 @@ desktop.ini
 *.temp
 .env
 .env.local
+# macOS
+src-tauri/exiftool-mac/dist/

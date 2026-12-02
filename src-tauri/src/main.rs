@@ -410,6 +410,10 @@ async fn kill_process(pid: u32) -> Result<(), String> {
     }
     #[cfg(not(target_os = "windows"))]
     {
+        // mata também os filhos (equivalente ao taskkill /T)
+        let _ = StdCommand::new("pkill")
+            .args(&["-9", "-P", &pid.to_string()])
+            .output();
         let _ = StdCommand::new("kill")
             .args(&["-9", &pid.to_string()])
             .output();
@@ -455,6 +459,11 @@ fn find_binary(name: &str) -> Result<String, String> {
         project_dir.join("src-tauri").join("binaries").join(format!("{}.exe", name)),
         project_dir.join("src-tauri").join("binaries").join(format!("{}-x86_64-pc-windows-msvc.exe", name)),
         project_dir.join("src-tauri").join("binaries").join(name),
+        // macOS (dev): sidecars com sufixo do target
+        exe_dir.join(format!("{}-aarch64-apple-darwin", name)),
+        exe_dir.join(format!("{}-x86_64-apple-darwin", name)),
+        project_dir.join("src-tauri").join("binaries").join(format!("{}-aarch64-apple-darwin", name)),
+        project_dir.join("src-tauri").join("binaries").join(format!("{}-x86_64-apple-darwin", name)),
     ];
 
     for candidate in &candidates {
@@ -810,6 +819,10 @@ fn kill_pid(pid: u32) {
     }
     #[cfg(not(target_os = "windows"))]
     {
+        // mata também os filhos (equivalente ao taskkill /T)
+        let _ = StdCommand::new("pkill")
+            .args(&["-9", "-P", &pid.to_string()])
+            .output();
         let _ = StdCommand::new("kill")
             .args(&["-9", &pid.to_string()])
             .output();
