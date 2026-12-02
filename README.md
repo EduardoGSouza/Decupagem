@@ -146,6 +146,18 @@ npm run tauri build
 
 The generated installer includes the features and binaries configured as `externalBin` on `tauri.conf.json` .
 
+### macOS
+
+Prerequisites: Xcode Command Line Tools (`xcode-select --install`), Node.js 18+ and Rust.
+
+```bash
+bash scripts/setup-binaries-mac.sh   # downloads FFmpeg/FFprobe (static build) and ExifTool
+npm ci
+npm run tauri build
+```
+
+The `.app` and `.dmg` are written to `src-tauri/target/release/bundle/`. Mac-specific settings live in `src-tauri/tauri.macos.conf.json` (the Windows build is unchanged). ExifTool runs through `/usr/bin/perl`, which ships with macOS. The app is not signed: on another Mac, right-click → Open the first time.
+
 ## Architecture
 
 | Layer | Technology |
